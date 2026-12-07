@@ -1,0 +1,30 @@
+0 [0] 
+1 [0] Three data points, and a line ŷ = w·x + b that should fit them. Right now w = −1 and b = 4.5. It's a terrible fit.
+2 [0] How terrible? Take each miss r = ŷ − y (pink), square it, and average. That gives the loss L = 10.92. A better line means a smaller L.
+3 [0] Every choice of (w, b) gives a different line with a different loss. How does a model find the best pair without trying them all? That's the whole question.
+4 [1] The obvious approach: try a grid of values. Each dot on this floor is one (w, b) pair, coloured by its loss. Dark means good, pink means bad.
+5 [1] That's 20 × 20 = 400 evaluations for just 2 parameters. Each extra parameter multiplies the cost by 20. A small neural net has a million parameters. Grid search is dead on arrival.
+6 [2] But the grid hides a shape. Lift every dot to a height equal to its loss…
+7 [2] …and the dots outline a surface: the loss landscape. The best line sits at the bottom of the bowl, at w = 1.5 and b = 2.
+8 [2] The catch: a real model never sees this surface, because drawing it is grid search again. All it gets is the loss and the slope at the one point where it stands.
+9 [2] Freeze b = 4.5 and vary only w. That slices the surface into a parabola. Its slope where we stand is ∂L/∂w = −3.33, so moving right goes downhill.
+10 [2] Now freeze w = −1 and vary only b. This slope is ∂L/∂b = +5.00, so increasing b goes uphill, and steeply.
+11 [2] Both slopes come straight from the three misses r. You work out the derivative once by hand; after that it's just this arithmetic, with no trial and error.
+12 [2] Put the two slopes head to tail and you get one arrow, the gradient ∇L = (−3.33, 5.00), drawn here at 0.3× length. Of all directions on the floor, it points the steepest way uphill.
+13 [2] So which way should we step?
+14 [2] Step against the gradient, scaled by a small number η called the learning rate. The orange arrow is the yellow one flipped: exactly −η∇L with η = 0.3. That's the step we're about to take.
+15 [2] One step. The loss drops from 10.92 to 3.00. Look at the line in the corner: it already fits better.
+16 [2] Then repeat: read the slope, take a step, read the slope, take a step. Each step uses only the slope where the ball is standing right now.
+17 [2] The steps shrink on their own. Near the bottom the bowl flattens, so ∇L shrinks and so does the step η∇L. Nothing told it to slow down. The loss settles at 0.50, the lowest possible.
+18 [3] Rewind to the very first step. Two slopes, one step size…
+19 [3] …and they slide straight into the update rule. That's all gradient descent is.
+20 [3] Each colour means the same thing in the formula and on screen: the blue slope, the green slope, the orange step size. Run the rule 12 times and you trace the same path again.
+21 [4] Seen from above, the pink contour lines map out the bowl. Now change only the learning rate.
+22 [4] It overshoots. Each step jumps past the bottom, mostly along b where the bowl is steepest, and lands on the other side. It still gets there, with a lot of wasted motion.
+23 [4] At η = 1.2, every bounce lands higher than the last: the loss goes 10.9 → 14.3 → 25.1 → 47.8. The ball gets flung out of the bowl. In a real training run, this is the loss going to NaN.
+24 [4] Too small (η = 0.02) is safe but slow. After 30 steps the loss is still 1.86; the best possible is 0.50.
+25 [4] Why does b break first? The bowl curves more sharply along b (curvature 2) than along w (curvature 4/3). Each step multiplies the distance to the bottom by (1 − η·curvature), so it bounces once η > 1/curvature and blows up once η > 2/curvature.
+26 [4] Your turn. Drag η, or click the floor to pick a new start. The curvatures predict bouncing above η = 0.5 and blow-up above η = 1.0. Check them.
+27 [5] A real network has millions of parameters, so its landscape has millions of dimensions and nobody can draw it. The rule doesn't change: one slope per parameter, one step for each.
+28 [5] In practice you never see the bowl. You only see this curve: the loss after each step. Every training run you'll ever watch is a ball rolling down a surface you can't see.
+29 [5] That's gradient descent.

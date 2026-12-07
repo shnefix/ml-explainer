@@ -1,0 +1,99 @@
+# ml-explainer
+
+A Claude Code skill that makes **video-like, interactive explainers** for machine learning ideas, in the style of Welch Labs, 3Blue1Brown, StatQuest, Reducible and Andrej Karpathy.
+
+Ask *"explain gradient descent"* and you get a single HTML file that plays like a video. It follows one phenomenon on one stage, with captions, a running example and real computed numbers. Labels morph from the picture into the formula. You can orbit and zoom the 3D at any time, answer pause-and-predict questions, try a live "your turn" tweak, hover for exact values, jump around with a chapter map, and open a NumPy code panel.
+
+![The loss landscape](docs/screenshots/03-loss-landscape.png)
+
+## Install
+
+Clone into your personal skills folder to use it in every project:
+
+```bash
+git clone https://github.com/shnefix/ml-explainer.git ~/.claude/skills/ml-explainer
+```
+
+Or clone into a single project's `.claude/skills/` folder.
+
+## Use
+
+```
+/ml-explainer attention in transformers
+```
+
+You can also just ask: "explain backpropagation", "visualise how k-means works", "make a Welch Labs style animation of PCA". Output goes to `ml-viz/<topic>.html`. Open it in a normal browser (it needs WebGL):
+
+```bash
+xdg-open ml-viz/<topic>.html
+```
+
+## What's inside
+
+| Path | What it is |
+|---|---|
+| `SKILL.md` | The workflow: pin down the phenomenon, simulate it, write the beat script, build, verify, deliver |
+| `references/style-guide.md` | Each channel's techniques as rules, the 6-chapter beat recipe, colour meanings, caption style |
+| `references/engine.md` | How the player works: beats, state, cameras, morph, predict, tweak, picking, 2D stage |
+| `references/lessons.md` | Pitfalls caught while building, so they aren't repeated |
+| `assets/player-template.html` | A complete, verified explainer (gradient descent) used as the template |
+| `scripts/beats.sh`, `scripts/probe.mjs` | Headless-Chromium checks: screenshot every beat, dump captions, drive interactions |
+
+## The test build: gradient descent
+
+These screenshots come from the template, rendered in headless Chromium by `scripts/beats.sh`. The explainer has 30 beats in 6 chapters and runs about 5 minutes. Every number on screen is computed by the page's own simulation. The full caption script, with its computed values, is in [`docs/captions.txt`](docs/captions.txt).
+
+### 1 · The question
+Three points and a bad line. The pink misses become the loss.
+
+![The question](docs/screenshots/01-question.png)
+
+### 2 · Try everything
+Grid search: every dot is one (w, b) pair, coloured by loss. Then the cost table shows why it can't scale.
+
+![Grid search](docs/screenshots/02-grid-search.png)
+
+### 3 · The landscape
+The dots rise into the loss surface. Two slices through the ball give the two slopes. The arithmetic is shown once, StatQuest-style. The slopes combine head to tail into the gradient, and the video pauses for a prediction.
+
+| | |
+|---|---|
+| ![Slice along w](docs/screenshots/04-slice-w.png) | ![Slice along b](docs/screenshots/05-slice-b.png) |
+| ![Arithmetic](docs/screenshots/06-arithmetic.png) | ![Gradient](docs/screenshots/07-gradient.png) |
+
+![Pause and predict](docs/screenshots/08-predict.png)
+
+The ball then walks downhill, and the steps shrink on their own:
+
+![Descent](docs/screenshots/10-descent.png)
+
+### 4 · The rule
+The slope labels fly off the arrows into the update rule, keeping their colours (mid-morph shown):
+
+![Morph into the update rule](docs/screenshots/09-morph-to-rule.png)
+
+### 5 · Step size
+η = 0.9 overshoots, η = 1.2 explodes, η = 0.02 crawls. Then it's your turn with a learning-rate slider.
+
+| | |
+|---|---|
+| ![Overshoot](docs/screenshots/11-overshoot.png) | ![Diverge](docs/screenshots/12-diverge.png) |
+| ![Too small](docs/screenshots/13-too-small.png) | ![Your turn](docs/screenshots/14-your-turn.png) |
+
+### 6 · Zoom out
+In practice the loss curve is all you ever see. Then a recap.
+
+| | |
+|---|---|
+| ![Loss curve](docs/screenshots/15-loss-curve.png) | ![Recap](docs/screenshots/16-recap.png) |
+
+### Phone layout
+
+<img src="docs/screenshots/17-phone.png" width="300" alt="Phone layout">
+
+## Verified
+
+- No page errors in headless Chromium (SwiftShader WebGL) at desktop and phone sizes.
+- Predict beats pause and wait for an answer, and continue afterwards.
+- Tweak-beat verdicts match theory: smooth below η = 0.5, bouncing between 0.5 and 1.0, blowing up above 1.0.
+- Every caption number comes from the simulation (10.92 → 3.00 in the first step, minimum 0.50, divergence 10.9 → 14.3 → 25.1 → 47.8).
