@@ -14,6 +14,7 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 ## The frame (why attention, RAG and CNN felt flat)
 - **A small figure in a black frame reads as a slide.** Attention's stage was 4% filled, CNN's 10% and RAG's 7%, against 30% for gradient descent. Give the story one hero object that fills the stage.
 - **White lines, grey boxes and bar charts look like a textbook figure.** Those three had 2–4% vivid colour against 24%. Put the key quantity on the hero as colour (and height).
+- **Purple `#9A72AC` never counts as colour.** Its saturation is 0.34, just under `frame.mjs`'s 0.35, so a hero lit in it scores as grey (the backprop build scored 8% colour until negative gradients moved to `#c792ea`). Use it for small accents. Translucent plates count as colour only in saturated hues: green or yellow at 0.2 opacity, not purple.
 - **The same framing for 30 beats is a slide show.** They changed about 5 per beat against 12.5. Re-frame the camera or move something in every beat.
 - **Text panels on stage for the whole video** (RAG's handbook list, attention's labelled bars) pull the eye away from the picture. Keep them small, or fly them in as a hero moment and back out.
 - **Lint can't see any of this.** A sparse, static frame passes lint with zero warnings. `frame.mjs` exists for this; run it on every build.
