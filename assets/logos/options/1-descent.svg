@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<radialGradient id="bgGlow" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#171b24"/><stop offset="1" stop-color="#0b0d10"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bgGlow)"/>
+<rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="3"/>
+<ellipse cx="256" cy="178" rx="192" ry="99.8" fill="none" stroke="#f0589a" stroke-width="10" stroke-opacity="0.9"/>
+<ellipse cx="256" cy="236.1" rx="160" ry="83.2" fill="none" stroke="#c85ba9" stroke-width="9.6" stroke-opacity="0.9"/>
+<ellipse cx="256" cy="283.6" rx="128" ry="66.6" fill="none" stroke="#9f5eb8" stroke-width="9.2" stroke-opacity="0.9"/>
+<ellipse cx="256" cy="320.5" rx="96" ry="49.9" fill="none" stroke="#7568b5" stroke-width="8.8" stroke-opacity="1"/>
+<ellipse cx="256" cy="346.9" rx="64" ry="33.3" fill="none" stroke="#4a79a2" stroke-width="8.4" stroke-opacity="1"/>
+<ellipse cx="256" cy="362.7" rx="32" ry="16.6" fill="none" stroke="#1f8a8f" stroke-width="8" stroke-opacity="1"/>
+
+<path d="M64.4 184.3 L72.4 205.8 L82.6 226.1 L94.6 245 L108.2 262.5 L123 278.6 L138.9 293.1 L155.4 306.2 L172.3 317.7 L189.2 327.7 L206 336.2 L222.3 343.4 L237.9 349.2 L252.6 353.7 L266.2 357.2 L278.5 359.6 L289.5 361.1 L298.9 361.8 L306.8 361.9 L313.1 361.4 L317.8 360.5 L320.9 359.3 L322.6 358 L322.8 356.5 L321.8 355.1 L319.5 353.8 L316.2 352.7 L312.1 351.9 L307.2 351.4 L301.9 351.2 L296.2 351.3 L290.4 351.8 L284.5 352.7 L278.9 353.9 L273.6 355.4 L268.8 357.2 L264.7 359.2 L261.2 361.4 L258.6 363.6 L256.8 365.8 L256 368" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13"/>
+<circle cx="172.3" cy="317.7" r="9" fill="#FF9F43"/><circle cx="266.2" cy="357.2" r="7.5" fill="#FF9F43"/><circle cx="320.9" cy="359.3" r="6" fill="#FF9F43"/><circle cx="316.2" cy="352.7" r="4.5" fill="#FF9F43"/>
+<circle cx="296.2" cy="351.3" r="20" fill="#fff" filter="url(#glow)"/>
+</svg>

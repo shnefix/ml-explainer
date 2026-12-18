@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<radialGradient id="bgGlow" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#171b24"/><stop offset="1" stop-color="#0b0d10"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bgGlow)"/>
+<rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="3"/>
+<ellipse cx="256" cy="262" rx="214" ry="76" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="5" transform="rotate(-18 256 262)"/>
+<polygon points="153.8,203 256,144 358.2,203 256,262" fill="#58C4DD" fill-opacity=".92"/>
+<polygon points="153.8,203 256,262 256,380 153.8,321" fill="#83C167" fill-opacity=".92"/>
+<polygon points="358.2,203 358.2,321 256,380 256,262" fill="#FC6255" fill-opacity=".92"/>
+<g stroke="#0b0d10" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="none">
+<polygon points="256,144 358.2,203 358.2,321 256,380 153.8,321 153.8,203"/><polyline points="153.8,203 256,262 358.2,203"/><line x1="256" y1="262" x2="256" y2="380"/>
+</g>
+<path d="M51.6 262" fill="none"/>
+<g transform="rotate(-18 256 262)"><path d="M470 262 A214 76 0 0 1 256 338" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+<circle cx="430.2" cy="306.2" r="17" fill="#fff" filter="url(#glow)"/></g>
+</svg>
