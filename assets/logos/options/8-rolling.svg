@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<radialGradient id="bgGlow" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#171b24"/><stop offset="1" stop-color="#0b0d10"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="cv" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="0" y2="380"><stop offset="0" stop-color="#f0589a"/><stop offset=".55" stop-color="#8b5fbf"/><stop offset="1" stop-color="#1f8a8f"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bgGlow)"/>
+<rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="3"/>
+<path d="M80 120 L85.9 137 L91.7 153.5 L97.6 169.4 L103.5 184.7 L109.3 199.4 L115.2 213.6 L121.1 227.2 L126.9 240.2 L132.8 252.6 L138.7 264.4 L144.5 275.7 L150.4 286.4 L156.3 296.5 L162.1 306 L168 315 L173.9 323.4 L179.7 331.2 L185.6 338.4 L191.5 345 L197.3 351.1 L203.2 356.6 L209.1 361.5 L214.9 365.8 L220.8 369.6 L226.7 372.8 L232.5 375.4 L238.4 377.4 L244.3 378.8 L250.1 379.7 L256 380 L261.9 379.7 L267.7 378.8 L273.6 377.4 L279.5 375.4 L285.3 372.8 L291.2 369.6 L297.1 365.8 L302.9 361.5 L308.8 356.6 L314.7 351.1 L320.5 345 L326.4 338.4 L332.3 331.2 L338.1 323.4 L344 315 L349.9 306 L355.7 296.5 L361.6 286.4 L367.5 275.7 L373.3 264.4 L379.2 252.6 L385.1 240.2 L390.9 227.2 L396.8 213.6 L402.7 199.4 L408.5 184.7 L414.4 169.4 L420.3 153.5 L426.1 137 L432 120 " fill="none" stroke="url(#cv)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="105.5" cy="150.3" r="8" fill="#fff" fill-opacity="0.16"/><circle cx="144.7" cy="238" r="11" fill="#fff" fill-opacity="0.3"/><circle cx="185.4" cy="303.2" r="15" fill="#fff" fill-opacity="0.55"/><circle cx="225.9" cy="339.2" r="22" fill="#fff" fill-opacity="1" filter="url(#glow)"/>
+<circle cx="256" cy="418" r="6" fill="#F4D345"/>
+</svg>
