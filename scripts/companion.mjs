@@ -74,7 +74,7 @@ if (F.player) {
     const t = []; const add = x => { if (x != null) t.push(String(typeof x === 'function' ? x() : x)); };
     for (const b of g.BEATS) { add(b.cap); add(b.say); if (b.predict) { add(b.predict.q); (b.predict.options || []).forEach(add); add(b.predict.explain); } }
     for (const k in (g.CODE || {})) add(g.CODE[k][1]);
-    add(document.body.textContent);
+    const vis = document.body.cloneNode(true); vis.querySelectorAll('script, style').forEach(e => e.remove()); add(vis.textContent);   // not the embedded narration audio
     return { text: t.join('\\n'), roles: g.BEATS.map(b => b.role || null) };`;
   let raw; try { raw = execFileSync('node', [join(HERE, 'probe.mjs'), F.player, '--eval', body], { encoding: 'utf8', maxBuffer: 64 << 20 }); }
   catch (e) { raw = e.stdout || '{}'; }

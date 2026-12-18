@@ -71,7 +71,10 @@ const out = { voice, speed, clips: texts.map(() => null) };
 let bytes = 0;
 for (const c of done) { const b = readFileSync(c.file); bytes += b.length; out.clips[c.i] = { dur: c.dur, text: texts[c.i], src: 'data:audio/mpeg;base64,' + b.toString('base64') }; }
 const tag = `<script id="mlx-voice" type="application/json">${JSON.stringify(out).replace(/</g, '\\u003c')}</script>`;
-html = html.replace(/\n<script type="module">/, m => '\n' + tag + m);
+// before the main script: the 3D template's <script type="module">, or the 2D template's first inline <script>
+const at = /\n<script type="module">/.test(html) ? /\n<script type="module">/ : /\n<script>/;
+if (!at.test(html)) { console.error(`${file}: no main <script> to put the narration before`); process.exit(1); }
+html = html.replace(at, m => '\n' + tag + m);
 writeFileSync(file, html);
 const total = done.reduce((s, c) => s + c.dur, 0);
 console.log(`${file}: narration embedded, ${(total / 60).toFixed(1)} min of speech, ${(bytes / 1048576).toFixed(1)} MB audio`);
