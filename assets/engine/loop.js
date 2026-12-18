@@ -8,7 +8,9 @@ function frame(now) {
   const dt = Math.min(0.1, (now - prevNow) / 1000); prevNow = now;
   if (playing) {
     const i = beatAt(t), b = BEATS[i], pauseAt = starts[i] + b.T;
-    const nt = t + dt * speed;
+    // while a narration clip is playing it is the clock: slow frames then drop pictures instead of stalling the voice
+    const vc = typeof voiceClock === 'function' ? voiceClock(i) : null;
+    const nt = vc !== null && vc > t && vc - t < 5 ? vc : t + dt * speed;
     // the video waits at pause-and-predict and tweak beats
     if (((b.predict && !answered.has(i)) || b.tweak) && t < pauseAt && nt >= pauseAt) { t = pauseAt; setPlaying(false); holdVoice = true; }
     else t = nt;

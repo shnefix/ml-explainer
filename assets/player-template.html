@@ -956,7 +956,7 @@ $('track').addEventListener('pointermove', e => { if (scrubbing) seek(timeFromX(
 $('track').addEventListener('pointerup', () => scrubbing = false);
 $('track').addEventListener('keydown', e => { if (e.key === 'Home') seek(0); else if (e.key === 'End') seek(TOTAL); });
 
-function seek(nt) { t = clamp(nt, 0, TOTAL - 0.01); holdVoice = false; }
+function seek(nt) { t = clamp(nt, 0, TOTAL - 0.01); holdVoice = false; if (typeof audio !== 'undefined') { audio.pause(); audioBeat = -1; } }   // the voice restarts from the new spot
 function setPlaying(p) {
   playing = p; if (p) { holdVoice = false; const vs = $('voicestart'); if (vs) vs.classList.remove('show'); }
   $('playicon').innerHTML = p ? '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>';
@@ -1001,13 +1001,18 @@ if (VOICE && voiceOn && !REDUCED) {
   probe.play().then(() => { probe.pause(); voiceTried = true; }).catch(e => {
     if (e.name !== 'NotAllowedError') return; voiceTried = true; seek(0); setPlaying(false); $('voicestart').classList.add('show'); });
 }
+// the narration's position on the timeline, when a clip of beat i is audibly playing (else null)
+function voiceClock(i) {
+  if (!voiceOn || voiceStarting || audioBeat !== i || !(audio.currentTime > 0) || (audio.paused && !audio.ended)) return null;
+  return starts[i] + audio.currentTime;
+}
 function voiceTick(S) {
   const clip = VOICE && VOICE.clips[S.beat];
   if (!voiceOn || !clip) { if (!audio.paused) audio.pause(); return; }
   if (audioBeat !== S.beat) { audio.pause(); audio.src = clip.src; audioBeat = S.beat; voiceStarting = false; }
   if (playing) {
     audio.playbackRate = speed;
-    if (S.local >= clip.dur - 0.05) return;
+    if (S.local >= clip.dur - 0.05 || audio.ended) return;   // a finished clip is never replayed
     if (audio.paused) {
       if (voiceStarting) return; voiceStarting = true;
       const go = () => { try { audio.currentTime = S_now ? S_now.local : S.local; } catch {}
@@ -1205,7 +1210,9 @@ function frame(now) {
   const dt = Math.min(0.1, (now - prevNow) / 1000); prevNow = now;
   if (playing) {
     const i = beatAt(t), b = BEATS[i], pauseAt = starts[i] + b.T;
-    const nt = t + dt * speed;
+    // while a narration clip is playing it is the clock: slow frames then drop pictures instead of stalling the voice
+    const vc = typeof voiceClock === 'function' ? voiceClock(i) : null;
+    const nt = vc !== null && vc > t && vc - t < 5 ? vc : t + dt * speed;
     // the video waits at pause-and-predict and tweak beats
     if (((b.predict && !answered.has(i)) || b.tweak) && t < pauseAt && nt >= pauseAt) { t = pauseAt; setPlaying(false); holdVoice = true; }
     else t = nt;
