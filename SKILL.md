@@ -105,12 +105,12 @@ node $S/companion.mjs ml-viz/<slug>
 It must report 0 errors: the lab runs, every CHECK value is shown in the player, every decimal in the notes is computed, all sections are present, and the cards import. Finally, score yourself honestly on the 9-dimension rubric (`evaluation-guide.md` § 3) and fix any 0.
 
 ### 7. Deliver
-**Library copy (the user's standing preference):** once every check passes, and again after any later change (narration, fixes), copy the finished files to the user's library folder `/home/claire/Documents/ml-viz/`, same names (`cp -p ml-viz/<slug>.* ml-viz/index.html /home/claire/Documents/ml-viz/`). Keep building and committing in the project's `ml-viz/` (the site and the index link there); the library folder is where the user opens them. Give the library path in the reply.
+**Library copy (the user's standing preference):** once every check passes, and again after any later change (narration, fixes), copy the finished files into their own folder in the user's library, `/home/claire/Documents/ml-viz/<concept-folder>/` (readable kebab-case, e.g. `bias-variance/`, `backpropagation/`; series episodes as `<series>-<n>-<title>/`), same file names. Give the folder a concept icon in the library's house style (a 512×512 SVG: coloured folder tab in the topic's accent colour, the dark gradient body, and a drawing of the concept in the player's own colours, readable at icon size), save it as `<folder>/.folder-icon.svg`, and set it with `gio set <folder> metadata::custom-icon file://<folder>/.folder-icon.svg`. Add a card to the library's `index.html` linking `<folder>/<slug>.html` and its companions, and fix any relative links (series next/prev) for the folder layout. Keep building and committing in the project's `ml-viz/` (the site links there). Give the library path in the reply.
 
 Reply with the paths, then one line per chapter saying what plays, then one line on the **prerequisite decisions** ("chain rule: bridge beat; matrix shapes: in the notes"), then the controls (orbit/zoom/pan or scroll-zoom/drag-pan with reset; hover; chapter map; space and arrow keys; C for code; T for transcript; V for narration; the tweak beat), what you verified, and any known rough edge. Point to the companion: what's in the notes, `python3 ml-viz/<slug>.lab.py`, and Anki's File → Import for the cards. Tell the user to open the player in their normal browser:
 
 ```bash
-xdg-open /home/claire/Documents/ml-viz/<slug>.html
+xdg-open /home/claire/Documents/ml-viz/<concept-folder>/<slug>.html
 ```
 
 - **Narration:** once verified, run `node $S/voice.mjs ml-viz/<slug>.html --dry`, add a `say` to beats whose maths reads badly aloud, then `node $S/voice.mjs ml-viz/<slug>.html --voice am_michael` (the user's chosen voice; `engine.md` § 15). Re-run after changing any caption.
