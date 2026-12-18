@@ -1,49 +1,78 @@
 ---
 name: ml-explainer
-description: Makes video-like animated explainers for machine learning, deep learning and AI ideas in the style of Welch Labs, 3Blue1Brown, StatQuest, Reducible and Andrej Karpathy. Each one is a single self-contained HTML player that plays one phenomenon as a captioned story. It has a running example, real computed numbers, morphs from picture to formula, interactive 3D you can orbit and zoom (3D by default), pause-and-predict moments, a live "your turn" tweak, hover for exact values, a chapter map and a toggleable NumPy code panel. Use it whenever the user wants an ML/DL/AI concept, algorithm, model mechanism or the maths behind one explained, visualised, animated or "shown how it works": gradient descent, backprop, attention, transformers, embeddings, CNNs, RNNs, regularisation, PCA, k-means, SVMs, trees, RL, diffusion, tokenisation, softmax, loss functions, eigenvectors, the chain rule, and so on. This holds even when they just say "explain X", "visualise X", "make an animation of X" or "like a 3b1b/Welch Labs video about X". Not for charting the user's own data or building dashboards.
+description: >-
+  Makes video-like animated explainers of ML, deep learning and AI ideas and their maths, in the style of
+  Welch Labs, 3Blue1Brown, StatQuest, Reducible and Andrej Karpathy. Each is one self-contained HTML player
+  telling one phenomenon as a captioned story: a running example, real computed numbers, picture-to-formula morphs,
+  interactive 3D or 2D, pause-and-predict, a live "your turn" tweak, hover values, a NumPy code panel, plus
+  study notes (derivations, recall questions, Anki cards) and a NumPy/PyTorch lab reproducing every number. Use it
+  whenever the user wants an ML/DL/AI concept, algorithm, model mechanism or its maths explained, visualised,
+  animated or shown working: gradient descent, backprop, attention, transformers, embeddings, CNNs, RNNs,
+  regularisation, PCA, k-means, SVMs, trees, RL, diffusion, tokenisation, softmax, loss functions, eigenvectors,
+  the chain rule, Bayes and so on, even for a bare "explain X" or "like a 3b1b video about X". Not for
+  charting the user's own data or building dashboards.
 ---
 
 # ML Explainer
 
 Make the video the user's favourite channels haven't uploaded yet, as an interactive HTML player. Visuals come from **Welch Labs > 3Blue1Brown > StatQuest > Reducible**; explanation comes from **Andrej Karpathy**.
 
-An explainer is **one phenomenon, shown**. It's a full-screen player telling one story on one stage. It is **not** a scrolling lesson page with overview, applications or quiz sections. The user rejected that format (`lessons.md`).
+An explainer is **one phenomenon, shown**: a full-screen player telling one story on one stage. It is **not** a scrolling lesson page with overview, applications or quiz sections; the user rejected that format (`lessons.md`).
 
-## Files
+**Who it's for:** a CS student heading for AI/ML engineering. Strong in Python, NumPy and PyTorch; weaker in calculus, linear algebra and probability; wants rigour and challenge (`references/learner-profile.md`). The player is the heart. Around it, the skill builds the rest of the learning arc:
 
-- `assets/player-template.html` (3D, gradient descent, 30 beats): the default template and **the quality bar**. It's the user's favourite explainer: match its frame (style guide § 5), not just its structure.
-- `assets/player-template-2d.html` (2D SVG stage, attention, 31 beats): only for topics where a third axis would add nothing (style guide § 8). Copy its mechanics, not its look; the user found it flat.
-- `assets/engine/`: the shared player code (timeline, player, 3D and 2D stages, labels and morph, chrome CSS/HTML). Templates hold it inline between `@engine:NAME` markers, so every explainer stays one file. **Don't edit engine code inside an explainer**; edit `assets/engine/*` and run `scripts/sync-engine.mjs`.
-- `references/style-guide.md`: the channel techniques as rules, the 6-chapter beat recipe, the colour meanings, the frame rules, caption style, choosing the running example, and choosing the stage (3D first). **Read it first.**
-- `references/engine.md`: how the player works (beats, state, cameras, labels and morph, predict, tweak, picking, both stages, the hooks a topic provides) and an adapting checklist. Read it before editing a template.
-- `references/lessons.md`: pitfalls found in earlier builds and what the user rejected. Read it before verification.
-- `scripts/`: `lint.mjs` (automatic checks), `beats.sh` (screenshot every beat + dump captions), `frame.mjs` (score the screenshots' fill, colour and change against the quality bar), `probe.mjs` (drive the page in headless Chromium), `sync-engine.mjs`, `voice.mjs` (bake in a spoken narration), `bundle-offline.mjs`, `series-index.mjs`.
-- `evals/`: test prompts, trigger queries and `autograde.mjs` for measuring the skill against a no-skill baseline.
+**See it → Understand it → Derive it → Implement it → Experiment with it → Apply it → Remember it.**
+
+| Output (same stem, in `ml-viz/`) | Holds | Default |
+|---|---|---|
+| `<slug>.html` | the player: see, understand, the derivation's spine, experiment | always |
+| `<slug>.study.md` | full derivation, symbols, shapes, misconceptions, transfer, real systems, active recall, revision schedule, sources | on, unless the user wants only the animation |
+| `<slug>.lab.py` | NumPy implementation reproducing every number, and PyTorch when the topic lives there | on, with the study notes |
+| `<slug>.anki.txt` | 6–15 cards, importable into Anki as-is | on, with the study notes |
+
+## Files: what to read, when
+
+| Read | When | For |
+|---|---|---|
+| `references/style-guide.md` | **first, always** | the channel rules, the beat recipe, colours, the frame, captions, choosing the representation (§ 8) |
+| `references/learning-method.md` | **first, always** | the arc, the plan sheet, beat roles, transfer, real-system connections |
+| `references/learner-profile.md` | while planning | what to assume and what not to |
+| `references/prerequisites.md` | while planning | the dependency map and the intervention ladder (assume → clause → bridge beat → companion → separate episode) |
+| `references/mathematical-reasoning.md` | before the beat script and the notes | which equations get the full treatment; the eight layers; derivation steps; shapes |
+| `references/engine.md` | before editing a template | how the player works; the adapting checklist |
+| `references/implementation-bridge.md` | before writing `lab.py` | the three levels, the CHECK protocol, when PyTorch is relevant |
+| `references/knowledge-retention.md` | before writing the notes and cards | the companion's sections, recall questions, Anki format, size limits |
+| `references/scientific-accuracy.md` | before delivery | the verification checklist, labelling simplifications, the verified reference shelf |
+| `references/evaluation-guide.md` | verifying, and when running evals | technical vs. educational vs. learner evaluation; the 9-dimension rubric |
+| `references/lessons.md` | before verification | pitfalls from earlier builds; what the user rejected |
+
+Assets: `assets/player-template.html` (3D gradient descent, 30 beats: the default template and **the quality bar**; match its frame, style guide § 5). `assets/player-template-2d.html` (2D SVG stage, attention: copy its mechanics, not its look). `assets/engine/` (the shared player code, inlined between `@engine:NAME` markers; **don't edit it inside an explainer**: edit `assets/engine/*` and run `scripts/sync-engine.mjs`). `assets/study-template.md`, and `assets/companion-example/gradient-descent.*`, a complete, checked companion for the 3D template. Read it before writing your first one.
+
+Scripts: `lint.mjs`, `beats.sh`, `frame.mjs`, `probe.mjs`, `companion.mjs` (checks the companion files and cross-checks their numbers against the player), `sync-engine.mjs`, `voice.mjs`, `bundle-offline.mjs`, `series-index.mjs`. Evals: `evals/evals.json`, `evals/autograde.mjs`, `evals/selftest.mjs`.
 
 ## Workflow
 
-### 1. Pin down the phenomenon (think before any code)
-Write down, briefly:
-- **The phenomenon** in one sentence. What will the viewer *see happen*? Example: "a ball walks downhill on a loss surface using only the local slope, and the step size decides whether it crawls, bounces or explodes".
-- **The question** that opens it, concrete and about the running example.
-- **The running example**: the smallest instance that shows the whole thing (3 points, 4 tokens, a 5×5 image, 2 clusters of 6 points…).
-- **The naive attempt** and how it fails.
-- **The key decision** that gets a pause-and-predict, and **the knob** for the tweak beat.
-- **Stage: 3D by default.** Use 2D only when a third axis can carry nothing real: no value as height, no data dimension, no structure in space (style guide § 8). If you pick 2D, write down why.
-- **The hero:** the one object that fills the stage, carries the key quantity as colour (and height), and visibly moves (style guide § 5). If you can't name it, the explainer will look like slides.
+### 1. Plan (think before any code)
+Write the **plan sheet** (`learning-method.md` § 2), briefly. The core of it:
+- **The phenomenon** in one sentence: what will the viewer *see happen*? ("A ball walks downhill on a loss surface using only the local slope, and the step size decides whether it crawls, bounces or explodes.")
+- **The question**, concrete and about the running example. **The running example**: the smallest instance that shows the whole thing. **The naive attempt** and how it fails.
+- **The representation and the hero.** Choose the simplest representation that accurately carries the structure (style guide § 8). That's 3D when a third axis carries a real quantity (a value as height, a data dimension, structure in space), which covers most ML topics; otherwise 2D, a grid, a graph or a timeline. Write down why. Name the hero: the one object that fills the stage, carries the key quantity as colour, and visibly moves (style guide § 5).
+- **Prerequisites**: list them, classify them against the profile, and put each on the lowest sufficient rung of the ladder (`prerequisites.md`). At most 3 bridge beats. Don't re-teach what the profile assumes.
+- **The maths**: the 1–3 central equations and the derivation path, with one picture per step (`mathematical-reasoning.md`). Shapes, if there are tensors.
+- **The key decision** for a pause-and-predict, **the knob** for the tweak, **the transfer** scenario and **the honest limit** (`learning-method.md` § 4), and **1–3 real-system connections** (§ 5).
 
-If the request is broad ("explain transformers"), choose the single most central phenomenon (for example "how attention mixes token vectors"), build that one, and offer the next ones as a series. Don't squeeze a whole field into one player.
+If the request is broad ("explain transformers"), choose the single most central phenomenon, build that one, and offer the next ones as a series. Don't squeeze a whole field into one player.
 
 ### 2. Simulate the example first
-In `node -e`, implement the exact maths and print every number you plan to show. Tune values until the numbers are clean and every regime you want (good, bouncing, diverging, slow…) is clearly visible. Pick thresholds from theory and confirm them numerically. This is where the truth of the explainer is decided.
+In `node -e`, implement the exact maths and print every number you plan to show. Tune until the numbers are clean and every regime (good, bouncing, diverging, slow…) is clearly visible. Pick thresholds from theory and confirm them numerically. Then write `lab.py` part 1 in NumPy (`implementation-bridge.md`). It's an independent second implementation, and its CHECK lines will catch any drift later. This is where the truth of the explainer is decided.
 
 ### 3. Write the beat script
-Follow the recipe in the style guide (question → naive attempt → build the mechanism → morph to the rule → stress the knob → zoom out and recap), using 20–32 beats. For each beat: chapter, caption (with computed numbers as functions), the end-state `set`, camera, and the code key. Captions should sound spoken, 1–2 sentences, and point at the screen. One new idea per beat. Dim the rest instead of removing it.
+Follow the recipe in the style guide (question → naive attempt → build the mechanism → morph to the rule → stress the knob → zoom out and recap) in 20–32 beats. For each beat: chapter, caption (with computed numbers as functions), the end-state `set`, camera, code key, and `role` when it makes a learning move (`'bridge'`, `'derive'`, `'transfer'`, `'limit'`). Put bridge beats right before the first use of their prerequisite. Show the derivation's spine one step per beat, then morph it into the formula. Include at least one `limit` or `transfer` beat when it fits the stage. Captions sound spoken, 1–2 sentences, and point at the screen. One new idea per beat. Dim the rest instead of removing it.
 
 ### 4. Build from the template
-Copy `assets/player-template.html` (3D, the default) or, only for a topic that needs no third axis, `assets/player-template-2d.html` (2D) to `ml-viz/<topic-slug>.html` in the current project (unless the user names a path). Then follow the checklist in `engine.md` § 13: replace each [TOPIC] block, leave the `@engine` regions alone, and delete overlays you don't use. Keep the colour meanings from the style guide. Every visible number must come from the simulation. Leave out `dur` on a beat to get reading time automatically.
+Copy `assets/player-template.html` (3D) or `assets/player-template-2d.html` (2D) to `ml-viz/<topic-slug>.html` (unless the user names a path). Follow the checklist in `engine.md` § 13: replace each [TOPIC] block, leave the `@engine` regions alone, delete overlays you don't use. Keep the colour meanings from the style guide. Every visible number must come from the simulation. Leave `dur` out to get reading time automatically.
 
-### 5. Verify (five layers; don't skip any)
+### 5. Verify the player (five layers; don't skip any)
 Run from the project root (`S=.claude/skills/ml-explainer/scripts`):
 
 ```bash
@@ -53,38 +82,49 @@ bash $S/beats.sh ml-viz/<slug>.html <scratch>/phone --size 390x844
 node $S/frame.mjs <scratch>/shots
 ```
 
-a. **Lint:** fix every ERROR (unknown state keys, missing code keys, wrong number of tweak beats, page errors). Each warning names a beat: look at that beat's screenshot and fix it, or confirm it's intended. Lint catches overlapping, clipped, faint and covered labels, captions under cards, long captions, short durations and hand-typed decimals in captions.
+a. **Lint:** fix every ERROR (unknown state keys, missing code keys, wrong number of tweak beats, unknown roles, page errors). Each warning names a beat: look at its screenshot and fix it, or confirm it's intended.
 b. **Mechanics:** probe the interactive paths. Play into each predict beat and confirm it pauses, answer it, continue. In the tweak beat set the knob to each regime value and read the verdict:
 
 ```bash
 node $S/probe.mjs ml-viz/<slug>.html --eval "await wait(400); const g=window.__gd; g.setPlaying(false); const i=g.BEATS.findIndex(b=>b.tweak); g.seek(g.starts[i]+g.BEATS[i].T+0.3); await wait(300); set('#tweak input[type=range]', 0.55); await wait(80); return text('#tres')"
 ```
 
-c. **Visual:** open every `beat-NN.png` and the phone shots. Hunt for what lint can't see (`lessons.md`): labels showing through surfaces, a camera looking along the motion, unreadable KaTeX, empty or cluttered frames. Fix them and re-shoot.
-d. **Frame:** `frame.mjs` must PASS: on average the stage is ≥ 20% filled, ≥ 12% vivid colour, and changes ≥ 8 per beat (the quality bar scores 30% / 24% / 12.5). If it fails, fix the frame, not the threshold: a bigger hero, colour by value, a camera move or real motion in the beats it names (style guide § 5). Re-shoot and re-score.
-e. **Truth:** read `captions.txt` against the simulation. Every claim ("drops from 10.92 to 3.00", "bounces above η = 0.5") must be what the page does at its defaults. Check the tweak thresholds with probe.
+c. **Visual:** open every `beat-NN.png` and the phone shots. Hunt for what lint can't see (`lessons.md`): labels showing through surfaces, a camera looking along the motion, unreadable KaTeX, empty or cluttered frames. Fix and re-shoot.
+d. **Frame:** `frame.mjs` must PASS (on average ≥ 20% fill, ≥ 12% vivid colour, ≥ 8 change per beat; the quality bar scores 30% / 24% / 12.5). If it fails, fix the frame with a bigger hero, colour by value, a camera move or real motion, never decorative motion (`evaluation-guide.md` § 5).
+e. **Truth:** read `captions.txt` against the simulation and run the `scientific-accuracy.md` checklist: generalisations true beyond the example, simplifications labelled, assumptions stated.
 
-The desktop app's built-in browser pane has WebGL turned off, so don't use it to check 3D. Use the scripts above.
+The desktop app's built-in browser pane has WebGL turned off, so don't use it to check 3D. Use the scripts.
 
-### 6. Deliver
-Reply with the path, then one line per chapter saying what plays, then the controls (orbit/zoom/pan or scroll-zoom/drag-pan with reset; hover; chapter map; space and arrow keys; C for code; T for transcript; V for narration; the tweak beat), what you verified, and any known rough edge. Tell the user to open it in their normal browser:
+### 6. Write the companion
+Once the player's numbers are final: finish `lab.py` (PyTorch part if relevant; experiments: the knob's regimes and the transfer), then `<slug>.study.md` from `assets/study-template.md`, then `<slug>.anki.txt` (`knowledge-retention.md`). Every number in the notes comes from a CHECK line. Write the derivation with each step's justification. Cite only sources you're sure exist (`scientific-accuracy.md` § 5–6). Then:
+
+```bash
+node $S/companion.mjs ml-viz/<slug>
+```
+
+It must report 0 errors: the lab runs, every CHECK value is shown in the player, every decimal in the notes is computed, all sections are present, and the cards import. Finally, score yourself honestly on the 9-dimension rubric (`evaluation-guide.md` § 3) and fix any 0.
+
+### 7. Deliver
+Reply with the paths, then one line per chapter saying what plays, then one line on the **prerequisite decisions** ("chain rule: bridge beat; matrix shapes: in the notes"), then the controls (orbit/zoom/pan or scroll-zoom/drag-pan with reset; hover; chapter map; space and arrow keys; C for code; T for transcript; V for narration; the tweak beat), what you verified, and any known rough edge. Point to the companion: what's in the notes, `python3 ml-viz/<slug>.lab.py`, and Anki's File → Import for the cards. Tell the user to open the player in their normal browser:
 
 ```bash
 xdg-open ml-viz/<slug>.html
 ```
 
-- **Narration:** once the explainer passes verification, run `node $S/voice.mjs ml-viz/<slug>.html --dry`, add a `say` to beats whose maths reads badly aloud, then `node $S/voice.mjs ml-viz/<slug>.html --voice am_michael` (the user's chosen voice). See `engine.md` § 15. Re-run it after changing any caption.
-- **Offline copy:** if the user wants it to work without internet (a talk, a plane, sending it on), run `node $S/bundle-offline.mjs ml-viz/<slug>.html`. It writes `<slug>.offline.html` with Three.js, KaTeX and the fonts inlined (about 1–2.5 MB). Check it with `probe.mjs <file> --offline`.
-- **Series:** when a broad topic became several episodes, give each `<meta name="series" content="…">` and `<meta name="episode" content="N">`, then run `node $S/series-index.mjs ml-viz --link`. That writes `rel=next/prev` links (the player shows "Next: … ▸" on the last beat) and an `ml-viz/index.html` listing every explainer.
+- **Narration:** once verified, run `node $S/voice.mjs ml-viz/<slug>.html --dry`, add a `say` to beats whose maths reads badly aloud, then `node $S/voice.mjs ml-viz/<slug>.html --voice am_michael` (the user's chosen voice; `engine.md` § 15). Re-run after changing any caption.
+- **Offline copy:** `node $S/bundle-offline.mjs ml-viz/<slug>.html` writes `<slug>.offline.html` with Three.js, KaTeX and the fonts inlined. Check it with `probe.mjs <file> --offline`.
+- **Series:** give each episode `<meta name="series" content="…">` and `<meta name="episode" content="N">`, then run `node $S/series-index.mjs ml-viz --link` (next/prev links, plus an index that also links each player's study notes and lab). A prerequisite on rung 4 is offered as episode 0 here.
 
 ## Non-negotiables
-- **Real numbers only.** The surface, arrows, paths, captions, tooltips and code comments all come from the same simulation.
-- **One running example**, from the first beat to the last.
-- **Morph, don't replace.** At least one picture-to-formula morph, with shared colours.
+- **Real numbers only.** The surface, arrows, paths, captions, tooltips, code comments, lab and notes all come from the same simulation (`companion.mjs` checks it).
+- **One running example**, from the first beat to the last, and in the lab and notes too.
+- **Morph, don't replace.** At least one picture-to-formula morph, with shared colours. **No formula without its origin**: the derivation's spine is in the player and the full argument is in the notes.
 - **Pause-and-predict** at the key decisions (2–3 per explainer), and **one tweak beat** whose verdict is computed.
-- **Look like the video, not like slides.** One hero object fills the stage, coloured by value, and every beat changes the picture. `frame.mjs` passes.
-- **3D by default.** 2D only when a third axis would carry nothing, and say why.
+- **Look like the video, not like slides.** One hero object fills the stage, coloured by value, and every beat changes the picture. `frame.mjs` passes, through the mechanism's own motion, never through decoration.
+- **Simplest accurate representation.** 3D when a third axis carries something real; otherwise 2D, a grid, a graph or a timeline, with the reason stated. Never imply a projection's true dimensionality.
+- **Teach what's missing, skip what's known.** Prerequisites at the lowest sufficient rung, at most 3 bridge beats, nothing the profile assumes.
+- **No filler in the player:** no applications list, quiz section, overview cards, glossary or reference list. Those belong in the companion, and only in the amounts `knowledge-retention.md` allows.
+- **Nothing fabricated:** no hand-typed numbers, no invented citations, no counterexample that misrepresents the theory.
 - **Viewer control:** the camera can be orbited, zoomed and reset at any time, and every visible value can be hovered.
-- **No filler:** no applications list, quiz section or overview cards. Length follows the phenomenon.
-- **Single self-contained HTML file.** CDN libraries are pinned (three@0.160.0, katex@0.16.9, Google Fonts). Keep the no-WebGL fallback screen and the engine regions (they make `sync-engine` and `lint` work).
+- **Single self-contained HTML file.** CDN libraries are pinned (three@0.160.0, katex@0.16.9, Google Fonts). Keep the no-WebGL fallback screen and the engine regions.
 - **Respect reduced motion.** The engine doesn't autoplay and skips fades when the viewer asks for reduced motion. Don't add motion that bypasses `REDUCED`.

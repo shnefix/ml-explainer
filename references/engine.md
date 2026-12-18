@@ -45,6 +45,8 @@ Both templates are complete, verified explainers: gradient descent on a 3D stage
   say: () => `...`,      // optional: what the narrator says instead of the caption (§15)
   predict: { q, options: [...], correct: 1, explain },   // optional, §6
   tweak: true,           // optional, §7
+  role: 'derive',        // optional: 'bridge' | 'derive' | 'transfer' | 'limit'. The engine ignores it;
+                         // lint validates it, and companion.mjs and autograde read it (learning-method.md § 3)
 }
 ```
 
@@ -129,6 +131,7 @@ The engine's loop block exposes `window.__gd = { stateAt, BEATS, CHAPTERS, DEFAU
 8. `const TEST = {…}` for probe checks.
 9. HTML: the title text, `<title>` (2–4 words), card headings, tweak control labels, the hint. Delete overlays you don't use (and their lines in `apply`).
 10. Run `node scripts/lint.mjs` before the first screenshot pass.
+11. Tag beats that make a learning move with `role` (§ 2). Once the player's numbers are final, write the companion and run `scripts/companion.mjs` (`SKILL.md` step 6). It loads the player and checks that every CHECK value of the lab is shown in it.
 
 ## 14. Engine regions, sync, and the hooks a topic provides
 

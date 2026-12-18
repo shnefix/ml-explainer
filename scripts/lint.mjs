@@ -9,7 +9,7 @@
     engine regions present and up to date (sync-engine --check)
   Script checks (the page's window.__gd in headless Chrome):
     every key a beat sets exists in DEFAULTS · every code key exists in CODE · chapter indices valid, no empty chapter ·
-    2–3 predict beats, exactly 1 tweak beat · predict.correct is a valid option · captions ≤ 230 characters ·
+    2–3 predict beats, exactly 1 tweak beat · predict.correct is a valid option · beat roles valid, ≤ 3 bridges · captions ≤ 230 characters ·
     dur ≥ reading time and ≥ T + 2 · fixed-text captions with decimal numbers (should be computed functions) ·
     no page errors · title beat first, recap/empty-stage last
   Layout checks (each beat, at 1440×900 and 390×844, at start + T + 0.4 s):
@@ -60,6 +60,7 @@ const SCRIPT = `
   const plain = c => String(typeof c === 'function' ? c() : c).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
   const beats = g.BEATS.map((b, i) => ({ i, ch: b.ch, dur: b.dur, T: b.T, code: b.code, tweak: !!b.tweak,
     predict: b.predict ? { n: b.predict.options.length, correct: b.predict.correct } : null,
+    role: b.role || null,
     capFn: typeof b.cap === 'function', cap: plain(b.cap), setKeys: Object.keys(b.set || {}) }));
   const info = { beats, chapters: g.CHAPTERS, defaults: Object.keys(g.DEFAULTS || {}), code: Object.keys(g.CODE || {}) };
   if (!${LAYOUT}) return info;
@@ -106,6 +107,9 @@ else {
   const predicts = g.beats.filter(b => b.predict), tweaks = g.beats.filter(b => b.tweak);
   if (predicts.length < 2 || predicts.length > 3) W(`${predicts.length} pause-and-predict beats (aim for 2–3)`);
   if (tweaks.length !== 1) E(`${tweaks.length} tweak beats (need exactly 1)`);
+  const ROLES = ['bridge', 'derive', 'transfer', 'limit'];
+  const bridges = g.beats.filter(b => b.role === 'bridge').length;
+  if (bridges > 3) W(`${bridges} bridge beats (max 3: a prerequisite that needs more deserves its own episode, prerequisites.md § 3)`);
   const usedCh = new Set();
   for (const b of g.beats) {
     usedCh.add(b.ch);
@@ -114,6 +118,7 @@ else {
     if (!(b.ch >= 0 && b.ch < g.chapters.length)) E(`beat ${b.i}: chapter ${b.ch} out of range`);
     if (b.predict && !(b.predict.correct >= 0 && b.predict.correct < b.predict.n)) E(`beat ${b.i}: predict.correct = ${b.predict.correct} is not one of its ${b.predict.n} options`);
     if (b.predict && b.predict.n < 2) E(`beat ${b.i}: predict needs at least 2 options`);
+    if (b.role && !ROLES.includes(b.role)) E(`beat ${b.i}: role "${b.role}" is not one of ${ROLES.join(' / ')} (learning-method.md § 3)`);
     if (b.i === 0) continue;   // title card
     const n = b.cap.length;
     if (n > 230) W(`beat ${b.i}: caption is ${n} characters (max ~230; split the beat)`);

@@ -10,7 +10,7 @@ The user ranks these channels. For visuals: Welch Labs > 3Blue1Brown > StatQuest
 5. The frame: what makes it look like the video
 6. Writing captions
 7. Choosing the running example
-8. Choosing the stage: 3D first
+8. Choosing the stage and representation
 
 ---
 
@@ -18,7 +18,7 @@ The user ranks these channels. For visuals: Welch Labs > 3Blue1Brown > StatQuest
 
 An explainer is **one phenomenon, shown**. It isn't a web page *about* a topic. That rules out overview cards, an applications list, a quiz section, and a scrolling layout. The user rejected exactly that format (v1).
 
-What it is: a full-screen player that tells one story on one stage. It has a single question, one example that stays on screen the whole time, and objects that change shape instead of being swapped out. It runs as long as the phenomenon needs and stops there.
+What it is: a full-screen player that tells one story on one stage. It has a single question, one example that stays on screen the whole time, and objects that change shape instead of being swapped out. It runs as long as the phenomenon needs and stops there. What the learner needs beyond the player (the full derivation, the lab, recall questions, cards) goes in the companion files next to it, never on the stage (`learning-method.md`).
 
 ## 2. Rules by channel
 
@@ -59,10 +59,10 @@ What it is: a full-screen player that tells one story on one stage. It has a sin
 |---|---|---|
 | 1. The question | Welch Labs | The running example, big and centred. What's wrong, measured with a real number. One question. |
 | 2. The naive attempt | Reducible | The obvious approach, run for real on the example, and where it fails or blows up. |
-| 3. Build the mechanism | Karpathy + StatQuest + 3b1b | The core, one piece per beat, on the running example. The arithmetic shown once. A pause-and-predict at the key decision. Then the mechanism runs. |
-| 4. The rule | 3b1b | Rewind to one moment. Labels fly from the picture into the formula, colours unchanged. |
-| 5. Stress it | StatQuest + Welch Labs | Change one knob (learning rate, k, temperature…), predict first, then show the failure modes, then a "Your turn" tweak beat. Explain why with one deeper fact (curvature, variance…). |
-| 6. Zoom out | Welch Labs | Pull back to real scale (millions of parameters, a real model). Then a 3-line recap. |
+| 3. Build the mechanism | Karpathy + StatQuest + 3b1b | The core, one piece per beat, on the running example. Bridge beats (`role: 'bridge'`) teach a shaky prerequisite right before its first use (`prerequisites.md`). The arithmetic shown once (`role: 'derive'`). A pause-and-predict at the key decision. Then the mechanism runs. |
+| 4. The rule | 3b1b | Rewind to one moment. The derivation's spine, one step per beat on the picture (`role: 'derive'`), then labels fly from the picture into the formula, colours unchanged (`mathematical-reasoning.md`). |
+| 5. Stress it | StatQuest + Welch Labs | Change one knob (learning rate, k, temperature…), predict first, then show the failure modes (`role: 'limit'`), then a "Your turn" tweak beat. Explain why with one deeper fact (curvature, variance…). If the stage allows, change the world too: move the pattern, change the prior, a second start (`role: 'transfer'`). |
+| 6. Zoom out | Welch Labs | Pull back to real scale (millions of parameters, a real model), naming where this runs in real systems. Then a 3-line recap. |
 
 Rename the chapters to suit the topic, and merge or skip one if the phenomenon doesn't need it. A typical explainer has **20–32 beats and runs 4–6 minutes**, but length follows the phenomenon. Never pad it.
 
@@ -134,17 +134,35 @@ The flat ones read like slides: a small diagram in a black frame, white lines, g
 - If you can, centre the data or choose it so the directions decouple. Then the deeper "why" (curvature per direction) is exact and easy to state.
 - It must not be degenerate. A perfect fit (L = 0) or symmetric data hides the phenomenon.
 
-## 8. Choosing the stage: 3D first
 
-**Default to 3D.** The user prefers 3D, and their quality bar is a 3D explainer. Use 2D only when a third axis would add nothing.
+## 8. Choosing the stage and representation
 
-Ask whether the third axis can carry something real:
+**Choose the simplest representation that accurately carries the structure.** For most ML topics that's 3D, because a third axis carries a real quantity, and the user's quality bar is a 3D explainer. But 3D is never required for its own sake. A height that means nothing is decoration, and a 768-D embedding drawn as a 3-D point cloud must say it's a projection (`scientific-accuracy.md` § 3).
+
+**Ask whether the third axis can carry something real:**
 - **A value:** height = loss, score, attention weight, activation, probability, distance or density. That turns any matrix or grid into a landscape (attention weights, a feature map, a kernel, a confusion matrix) and any 2D point set into a field (the k-means objective, a classifier's confidence).
-- **A dimension of the data:** embeddings, a decision boundary over 2 features, PCA from 3 dimensions.
+- **A dimension of the data:** embeddings (as a labelled projection), a decision boundary over 2 features, PCA from 3 dimensions.
 - **Structure in space:** a network's layers, an RNN unrolled over time steps, the volume a kernel slides over, a tree grown downwards.
 
-If it can, use 3D (`assets/player-template.html`). That covers almost every topic, including ones that look flat on paper.
+If it can, use 3D (`assets/player-template.html`). If it can't, use 2D (`assets/player-template-2d.html`, `engine.md` § 11): strings and tokenisation, the text rules of one decision tree, a single 1-D function graph, a probability table, a timeline of algorithm steps. **Say in the delivery message which you chose and why.**
 
-Use 2D (`assets/player-template-2d.html`, `engine.md` § 11) only when the content is symbolic and a height would be decoration: strings and tokenisation, the text rules of one decision tree, a single 1-D function graph. Say in the delivery message why you chose 2D. The frame rules (§ 5) still apply in full: a 2D explainer also needs a hero that fills the stage, colour by value, and change in every beat. The 2D template is the attention explainer, which the user found flat (frame score: 4% fill). Copy its mechanics (SVG stage, zoom and pan, portrait layout), not its look.
+**Match the treatment to the topic type.** This is a starting point, not a rule; the phenomenon decides.
+
+| Topic type | What the hero usually is | Typical representation |
+|---|---|---|
+| Linear algebra | vectors and the grid a matrix transforms; projections as shadows; eigenvectors as directions that only stretch | 2D plane, or 3D when the matrix is 3×3 |
+| Calculus | a curve or surface with tangent lines/planes; slopes as arrows; a nudge propagating | 1-D graph (2D) or a surface (3D) |
+| Probability | a distribution as area or height; sampling as dots landing; conditioning as dimming | 2D bars/areas; 3D only for a joint distribution of two variables |
+| Statistics | the data cloud, an estimator moving as data arrives, sampling distributions | 2D scatter/histogram; 3D for 3-feature data |
+| Optimisation | the loss surface and the parameter trajectory | 3D surface (the template) |
+| Neural networks | layers in space, activations as glowing nodes, gradients as light along edges | 3D structure, or a 2D graph for tiny nets |
+| Computer vision | the image as a lit height-map, the kernel sweeping, feature maps rising | 3D height-maps, or 2D grids |
+| NLP | tokens as vectors, attention as a weighted landscape, context pulling vectors | 3D landscape, or a projected embedding space (labelled as such) |
+| Systems | components, data flowing, queues building, the bottleneck lighting up | 2D diagram with motion; 3D only if the space means something |
+| Algorithms | the data structure changing state step by step, a counter for the cost | 2D, with `LINEAR` steps |
+
+**Other shapes that are often clearer than a stage of arrows:** a matrix or grid for structured data (heat-coloured, never a table of digits), a graph for relationships, a timeline for sequential mechanisms, a geometric transformation for linear maps.
+
+**The frame rules (§ 5) apply to every representation.** A 2D explainer also needs a hero that fills the stage, colour by value, and change in every beat. The 2D template is the attention explainer, which the user found flat (frame score: 4% fill): copy its mechanics (SVG stage, zoom and pan, portrait layout), not its look. If the simplest accurate representation genuinely can't reach the frame bar without decoration, prefer accuracy and say so (`evaluation-guide.md` § 5).
 
 In 3D the viewer can always orbit, pan and zoom, and the scripted camera takes over again when they press reset. Keep 3D readable with the label rules in `lessons.md`: threshold faint labels, and fade labels that would show through surfaces.

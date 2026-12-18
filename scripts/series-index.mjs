@@ -10,8 +10,9 @@
     <meta name="episode" content="2">
   The player shows a "Next: <title> ▸" button on the last beat when the file has <link rel="next" href="…" title="…">,
   which --link writes for you. Files without a series are listed as standalone explainers.
+  When a player has companion files next to it (<stem>.study.md, .lab.py, .anki.txt), its card links them.
 */
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2), dir = args.find(a => !a.startsWith('--')), LINK = args.includes('--link');
@@ -43,8 +44,11 @@ if (LINK) for (const [name, g] of groups) {
   });
 }
 
-const card = it => `<a class="card" href="${esc(it.f)}"><span class="ep">${it.series ? 'Episode ' + (it.ep || '?') : it.three ? '3D' : '2D'}</span>
-  <h3>${esc(it.title)}</h3><p>${esc(it.sub)}</p></a>`;
+const extras = it => { const stem = it.f.replace(/\.html$/, ''), l = [['study.md', 'Study notes'], ['lab.py', 'Lab'], ['anki.txt', 'Anki cards']]
+  .filter(([x]) => existsSync(join(dir, `${stem}.${x}`))).map(([x, n]) => `<a href="${esc(stem + '.' + x)}">${n}</a>`);
+  return l.length ? `<p class="extra">${l.join(' · ')}</p>` : ''; };
+const card = it => `<div class="card"><a class="main" href="${esc(it.f)}"><span class="ep">${it.series ? 'Episode ' + (it.ep || '?') : it.three ? '3D' : '2D'}</span>
+  <h3>${esc(it.title)}</h3><p>${esc(it.sub)}</p></a>${extras(it)}</div>`;
 const sections = [...groups.entries()].sort(([a], [b]) => (a === '') - (b === '') || a.localeCompare(b))
   .map(([name, g]) => `<section><h2>${name ? esc(name) : 'Standalone'}</h2><div class="grid">${g.map(card).join('\n')}</div></section>`).join('\n');
 
@@ -58,8 +62,9 @@ writeFileSync(join(dir, 'index.html'), `<!doctype html>
 main{max-width:980px;margin:0 auto} h1{font-size:clamp(28px,4vw,40px);margin:0 0 4px;letter-spacing:-.02em} .sub{color:var(--dim);margin:0 0 36px}
 h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:32px 0 12px;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.card{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);color:inherit;text-decoration:none}
-.card:hover{border-color:var(--grad)} .card h3{margin:4px 0;font-size:18px} .card p{margin:0;color:var(--dim);font-size:14px}
+.card{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.card:hover{border-color:var(--grad)} .card a{color:inherit;text-decoration:none} .main{display:block} .card h3{margin:4px 0;font-size:18px} .card p{margin:0;color:var(--dim);font-size:14px}
+.extra{margin-top:10px!important;font-size:13px!important} .extra a{color:var(--grad)} .extra a:hover{text-decoration:underline}
 .ep{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--grad)}
 </style></head><body><main>
 <h1>Explainers</h1><p class="sub">${items.length} animated explainer${items.length === 1 ? '' : 's'}. Open one in a browser with WebGL for the 3D ones.</p>

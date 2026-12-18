@@ -5,10 +5,11 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 ## What the user wants (and rejected)
 - **Rejected (v1):** a 9-section scrolling lesson page (overview, intuition, lab, steps, math, example, applications, summary, quiz) with sliders. They felt it was a textbook chapter, not an explanation.
 - **Wanted (v2):** something that plays like a Welch Labs or 3b1b video: one phenomenon, a running example, morphs, captions, 3D they can orbit and zoom, pause-and-predict moments, one live tweak, hover for exact numbers, a chapter map, and a hidden code panel.
-- They know the basics and want depth: the real mechanism and the real maths, with no hand-waving and no beginner padding.
+- They want depth: the real mechanism and the real maths, with no hand-waving and no padding. **Programming is strong, maths is weaker** (18 Dec): don't explain Python or NumPy, but don't assume partial derivatives, the multivariable chain rule, matrix shapes or conditional probability either. Bridge them on the running example (`learner-profile.md`, `prerequisites.md`).
+- **They want to derive, implement and remember, not only watch** (18 Dec). The player stays one phenomenon on one stage; the derivation, the NumPy/PyTorch lab, recall questions and Anki cards go in companion files next to it (`learning-method.md`). Never bring them back into the player as sections.
 - "The explainer is a phenomenon, how it's visually seen, that's it." No filler sections.
 - **The favourite (16 Dec):** the gradient-descent explainer is the one the user likes most. Attention, RAG and CNN, built later with the same story structure, didn't reach it. The gap was the frame, not the story (next section).
-- **3D first.** The user wants 3D whenever a third axis can carry something real, and 2D only when it can't (style guide § 8).
+- **3D when the third axis carries something real**, which is most ML topics (style guide § 8). On 18 Dec the user added: never force 3D, or any other representation, when a simpler one is more accurate.
 
 ## The frame (why attention, RAG and CNN felt flat)
 - **A small figure in a black frame reads as a slide.** Attention's stage was 4% filled, CNN's 10% and RAG's 7%, against 30% for gradient descent. Give the story one hero object that fills the stage.
@@ -47,6 +48,11 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - Make every number a computed caption function. Hand-typed numbers drift the moment you change a default.
 - Caption functions run at load (the engine computes `dur` from caption length), so a caption that reads a constant declared later in the file throws a TDZ ReferenceError. Declare everything captions use in section 1.
 - State thresholds from theory and check them in the tweak beat with probe. For example, bouncing starts at η > 1/λ and blow-up at η > 2/λ. Classify the user's run from the actual path.
+
+## Companion pitfalls
+- **Python and JavaScript round ties differently.** The gradient-descent lab's first run printed the diverging loss 14.25 as `14.2` (Python rounds half to even); the player's `toFixed` shows `14.3`. `companion.mjs` caught it. Format CHECK values only with the lab's `check()` helper, which rounds like `toFixed`.
+- **A check that fails for the wrong reason is a check that doesn't work.** The first self-test "caught" a hand-edited 10.93 only because an unrelated number (4.5) was unbacked. `selftest.mjs` now asserts the specific error. Back every number the notes use with a CHECK line, including the starting values.
+- **A first-order Taylor check needs a second-order tolerance.** Asserting |L(θ+δ) − (L + ∇L·δ)| < 1e-5 failed for |δ| ≈ 6e-3. Test that the error scales with |δ|² (10× smaller step → 100× smaller error). It's also the better lesson.
 
 ## Environment
 - **The desktop app's built-in browser pane has WebGL turned off.** Three.js fails there with "Error creating WebGL context". Don't verify 3D there. Use `scripts/probe.mjs` / `scripts/beats.sh` (headless Chromium with SwiftShader). Tell the user to open the file in their normal browser (`xdg-open file.html` / `open` / `start`).
