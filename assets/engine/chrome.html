@@ -1,0 +1,20 @@
+  <!-- ml-explainer engine HTML: caption, code panel, control bar. Edit here, then run scripts/sync-engine.mjs. -->
+  <div id="predict" class="card"></div>
+  <aside id="code" aria-label="Code for this scene"><h4>The code for this scene</h4><p id="codenote"></p><pre id="codepre"></pre></aside>
+  <div id="caption" aria-live="polite"><div id="chapname"></div><div id="captext"></div></div>
+  <a id="nextep" class="btn primary" href="#">Next episode ▸</a>
+  <div id="err"></div>
+  <button id="voicestart" class="btn primary">▶ Play with narration</button>
+  <div id="bar">
+    <button class="ib" id="prev" title="Previous beat (←)" aria-label="Previous beat"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+    <button class="ib" id="play" title="Play / pause (space)" aria-label="Play"><svg viewBox="0 0 16 16" id="playicon"><path d="M4 2l10 6-10 6z"/></svg></button>
+    <button class="ib" id="next" title="Next beat (→)" aria-label="Next beat"><svg viewBox="0 0 16 16"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+    <div id="track" role="slider" aria-label="Timeline" tabindex="0"><div id="segs"></div></div>
+    <div id="time">0:00 / 0:00</div>
+    <select id="speed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+    <button class="ib" id="voicebtn" title="Turn on narration (V)" aria-label="Narration" aria-pressed="false"><svg viewBox="0 0 16 16" id="voiceicon"></svg></button>
+    <button class="ib on" id="capbtn" title="Hide transcript (T)" aria-label="Transcript" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M2 3h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm.5 1.5v7h11v-7zM7 6.6l-.9.6A1.2 1.2 0 0 0 5 6.6a1.4 1.4 0 0 0 0 2.8 1.2 1.2 0 0 0 1.1-.6l.9.6A2.3 2.3 0 0 1 5 10.5a2.5 2.5 0 0 1 0-5 2.3 2.3 0 0 1 2 1.1zm5 0l-.9.6a1.2 1.2 0 0 0-1.1-.6 1.4 1.4 0 0 0 0 2.8 1.2 1.2 0 0 0 1.1-.6l.9.6a2.3 2.3 0 0 1-2 1.1 2.5 2.5 0 0 1 0-5 2.3 2.3 0 0 1 2 1.1z"/></svg></button>
+    <button class="ib" id="codebtn" title="Show code (C)" aria-label="Show code"><svg viewBox="0 0 16 16"><path d="M5.5 3.5L1 8l4.5 4.5 1.1-1.1L2.2 8l3.4-3.4zM10.5 3.5L9.4 4.6 12.8 8l-3.4 3.4 1.1 1.1L15 8z"/></svg></button>
+    <button class="ib" id="viewbtn" title="Reset view to the script (R)" aria-label="Reset view"><svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-1.2-2.8L8.5 7.5H14V2l-1.8 1.8A6 6 0 0 0 8 2z"/></svg></button>
+  </div>
+  <div id="tooltip"></div>

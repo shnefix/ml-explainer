@@ -1,4 +1,4 @@
-# Lessons from building v1 and v2
+# Lessons from building v1, v2 and the follow-up explainers
 
 These are concrete mistakes that only showed up in screenshots or in the user's reaction. Check for each one before you deliver.
 
@@ -7,6 +7,15 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - **Wanted (v2):** something that plays like a Welch Labs or 3b1b video: one phenomenon, a running example, morphs, captions, 3D they can orbit and zoom, pause-and-predict moments, one live tweak, hover for exact numbers, a chapter map, and a hidden code panel.
 - They know the basics and want depth: the real mechanism and the real maths, with no hand-waving and no beginner padding.
 - "The explainer is a phenomenon, how it's visually seen, that's it." No filler sections.
+- **The favourite (16 Dec):** the gradient-descent explainer is the one the user likes most. Attention, RAG and CNN, built later with the same story structure, didn't reach it. The gap was the frame, not the story (next section).
+- **3D first.** The user wants 3D whenever a third axis can carry something real, and 2D only when it can't (style guide § 8).
+
+## The frame (why attention, RAG and CNN felt flat)
+- **A small figure in a black frame reads as a slide.** Attention's stage was 4% filled, CNN's 10% and RAG's 7%, against 30% for gradient descent. Give the story one hero object that fills the stage.
+- **White lines, grey boxes and bar charts look like a textbook figure.** Those three had 2–4% vivid colour against 24%. Put the key quantity on the hero as colour (and height).
+- **The same framing for 30 beats is a slide show.** They changed about 5 per beat against 12.5. Re-frame the camera or move something in every beat.
+- **Text panels on stage for the whole video** (RAG's handbook list, attention's labelled bars) pull the eye away from the picture. Keep them small, or fly them in as a hero moment and back out.
+- **Lint can't see any of this.** A sparse, static frame passes lint with zero warnings. `frame.mjs` exists for this; run it on every build.
 
 ## Visual pitfalls (all found in screenshots, never by the error checker)
 - **HTML labels show through 3D surfaces.** Floor tick labels ended up on top of the bowl. Fade floor labels with `surfOp`.
@@ -20,13 +29,28 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - **On phones the hint overlaps the caption.** Hide the hint below 760px, and check the 390×844 screenshot.
 - **A scene with nothing to show at the end.** The recap had a faint floor behind it. Set scene opacities to 0 on the recap beat.
 
+## Layout pitfalls found by `lint.mjs` (in the already-approved template)
+- **Floor labels under a translucent surface sat at 0.14–0.26 opacity** for most of the video. Threshold them to 0 instead.
+- **Height-axis labels pile onto floor ticks when the camera looks down** (top views, far shots). Fade them with camera elevation and distance.
+- **On phones the predict and tweak cards covered the caption.** Put them at the top on narrow screens; the caption owns the bottom.
+- **The recap card was 735 px tall on a phone** and ran into the caption. The engine now shrinks recap text below 760 px.
+- **An equation card at the bottom can collide with a 2-line caption.** Keep bottom cards ≥ 170 px up (≥ 200 px on phones).
+- **Captions typed by hand drift.** The first template had a dozen decimals typed into fixed-text captions and labels (`w = 1.5`, `η = 0.3`, `0.5 and 1.0`). Lint flags them; make the caption a function.
+
+## 2D stage (from the attention build)
+- **Portrait phones need a different layout, not a smaller one.** The attention player moves its weights panel under the plane and pins one camera (`scriptedCam`). Letterboxing a 16:9 stage makes text unreadable.
+- **Labels on a group with its own transform** (a side panel) need their own coordinate space (`SPACES.p = gPanel`), or the morph flies from the wrong place.
+- **Step-like progressions** (a chain of weighted vectors drawn one by one) belong in `LINEAR`, like `pathN`, or they ease and look like slides.
+
 ## Truth pitfalls
 - Tune the example in `node -e` **before** writing captions. The first "too small" learning rate (0.05) reached 0.58 after 30 steps, which isn't slow at all. 0.02 (reaching 1.86) shows it.
 - Make every number a computed caption function. Hand-typed numbers drift the moment you change a default.
+- Caption functions run at load (the engine computes `dur` from caption length), so a caption that reads a constant declared later in the file throws a TDZ ReferenceError. Declare everything captions use in section 1.
 - State thresholds from theory and check them in the tweak beat with probe. For example, bouncing starts at η > 1/λ and blow-up at η > 2/λ. Classify the user's run from the actual path.
 
 ## Environment
 - **The desktop app's built-in browser pane has WebGL turned off.** Three.js fails there with "Error creating WebGL context". Don't verify 3D there. Use `scripts/probe.mjs` / `scripts/beats.sh` (headless Chromium with SwiftShader). Tell the user to open the file in their normal browser (`xdg-open file.html` / `open` / `start`).
 - The template shows a friendly "needs WebGL" screen instead of crashing. Keep it.
-- Parallel headless Chromes under software WebGL sometimes drop a screenshot. `beats.sh` runs sequentially for that reason.
+- Parallel headless Chromes under software WebGL sometimes drop a screenshot. `beats.sh` uses one browser and shoots beats one after another (about 50 s for 30 beats; launching a browser per beat took about 2.5 min).
+- A screenshot taken less than ~0.6 s after a beat change can catch the caption mid-fade. `beats.sh` waits 0.9 s; lint waits 0.45 s before measuring.
 - No manim, ffmpeg or LaTeX is installed. The user chose the HTML player over MP4.

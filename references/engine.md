@@ -1,6 +1,6 @@
-# Engine reference: the player in `assets/player-template.html`
+# Engine reference: the player in `assets/player-template.html` and `assets/player-template-2d.html`
 
-The template is a complete, verified explainer (gradient descent). Copy it and replace the parts marked **[TOPIC]**. Keep the parts marked **[ENGINE]** unless you are fixing a real bug. The section banners in the script say which is which.
+Both templates are complete, verified explainers: gradient descent on a 3D stage, attention on a 2D SVG stage. Copy the one that fits and replace the parts marked **[TOPIC]**. The engine sits between `@engine:NAME` markers and comes from `assets/engine/`. Never edit it inside an explainer: fix it in `assets/engine/*`, then run `scripts/sync-engine.mjs` on the templates (and on old explainers you want to upgrade). See § 14.
 
 ## Contents
 1. The core idea: the scene is a pure function of time
@@ -16,6 +16,8 @@ The template is a complete, verified explainer (gradient descent). Copy it and r
 11. 2D stage (topics without depth)
 12. Test hook (`window.__gd`)
 13. Adapting checklist
+14. Engine regions, sync, and the hooks a topic provides
+15. Narration and the transcript toggle
 
 ---
 
@@ -24,9 +26,10 @@ The template is a complete, verified explainer (gradient descent). Copy it and r
 `stateAt(t)` returns the full scene state for any time `t`. Each beat declares only the **end** values it changes (`set`). The engine builds `ends[i]` cumulatively, and inside beat `i` it interpolates from `ends[i-1]` to `ends[i]` over `beat.T` seconds:
 
 - numbers use ease-in-out cubic,
-- `cam` interpolates its six fields (az, el, dist, tx, ty, tz),
+- `cam` interpolates every field it has (3D: az, el, dist, tx, ty, tz; 2D: cx, cy, z). `dist` and `z` interpolate in log space so zooms feel even,
 - `pathN` interpolates **linearly**, so steps advance at a steady rate. If `pathKey` changes in this beat, `pathN` starts from 0,
-- strings switch immediately.
+- keys in an optional `LINEAR` set (e.g. `new Set(['chainN'])`) also interpolate linearly,
+- strings and booleans switch immediately.
 
 `apply(S)` maps state to pixels every frame. Because nothing depends on history, scrubbing, jumping to a chapter and going back all land exactly. **Never** mutate scene state from event handlers. Write beats and let `apply` read state. The two exceptions are the user-driven tweak path (§7) and the camera after the user grabs it (§4).
 
@@ -39,12 +42,13 @@ The template is a complete, verified explainer (gradient descent). Copy it and r
   set: { sliceWOp: 1, surfOp: 0.18, cam: V.sliceW },   // END values only
   code: 'grad',          // key into CODE; inherited by later beats until changed
   cap: () => `... ${fmt(P0.gw)} ...`,                    // string or function (function = computed numbers)
+  say: () => `...`,      // optional: what the narrator says instead of the caption (§15)
   predict: { q, options: [...], correct: 1, explain },   // optional, §6
   tweak: true,           // optional, §7
 }
 ```
 
-**Timing:** `dur ≈ max(T + 2, characters / 16 + 1.5)`. A caption of 200 characters needs about 14 s. Beat 0 is a title card (`titleOp: 1`, empty caption, about 4.5 s).
+**Timing:** leave `dur` out and the engine uses `max(T + 2.5, characters / 16 + 1.5)`, rounded. Set it only to hold a beat longer (a long animation, a recap). A caption of 200 characters needs about 14 s. Beat 0 is a title card (`titleOp: 1`, empty caption, `dur: 4.5`). Caption functions may be called at load (to compute `dur`), so everything they read must be declared in section 1, before `BEATS`.
 
 ## 3. State fields
 
@@ -63,11 +67,11 @@ In `apply`, opacity drives visibility: `setMatOp(mat, op, base)` for Three.js ma
 
 ## 5. Labels and the morph
 
-`addLabel(html, cls, posFn, opFn, extra)` creates an HTML label at a 3D point: `posFn(S) → THREE.Vector3`, `opFn(S) → 0..1`. Classes: `''` (small, dim), `'tag'` (boxed), `'big'` (19px, for KaTeX symbols).
+`addLabel(html, cls, posFn, opFn, extra)` creates an HTML label anchored to the stage: `posFn(S)` returns a `THREE.Vector3` (3D) or `[x, y, space]` in stage coordinates (2D; `space` is a key of `SPACES`, default `'w'`), and `opFn(S) → 0..1`. Below 0.3 opacity a label is clutter, so threshold fades (`clamp((op - 0.3) / 0.7, 0, 1)`). Classes: `''` (small, dim), `'tag'` (boxed), `'big'` (19px, for KaTeX symbols).
 
 HTML labels are **always drawn on top of the 3D scene**, so they show through surfaces. Fade floor labels when an opaque surface is up (`floorLabOp = S => S.floorOp * (1 - 0.85 * S.surfOp)`).
 
-**The morph (3b1b move).** A label with `extra.target = 'eq-dw'` flies from its 3D anchor to the centre of the DOM element with that id while `S.morph` goes 0 → 1. At morph ≥ 0.995 the label hides and the equation term appears. Equation terms get ids with KaTeX's `\htmlId{eq-dw}{...}`, rendered with `{ trust: true, strict: false }`. List the term ids in `morphTerms`, because the engine hides them until the morph lands. Use `morphLab(tex, colorVar, valueText, posFn, targetId, opFn)` for labels that morph. The value under the symbol fades out during flight.
+**The morph (3b1b move).** A label with `extra.target = 'eq-dw'` flies from its 3D anchor to the centre of the DOM element with that id while `S.morph` goes 0 → 1. At morph ≥ 0.995 the label hides and the equation term appears. Equation terms get ids with KaTeX's `\htmlId{eq-dw}{...}`, rendered with `{ trust: true, strict: false }`. List the term ids in `morphTerms`, because the engine hides them until the morph lands. Use `morphLab(tex, colorVar, valueText, posFn, targetId, opFn)` for labels that morph (`valueText` may be `''`). After rendering the equation, assign `morphTerms = [...ids].map(id => document.getElementById(id))` (no `const`: the engine declares it). The value under the symbol fades out during flight.
 
 Order of beats for a morph: (a) show the pieces with their labels (rewind to a clean moment if needed), (b) `set: { eqOp: 1, morph: 1 }` with T ≈ 3, (c) a beat that explains the colours with the formula still up.
 
@@ -87,7 +91,8 @@ Replace the slider with whatever knob your phenomenon has (k, temperature, depth
 
 ## 9. Overlays
 
-- `#side` (top right): the running-example inset (`#inset`, an SVG that redraws from the current state each frame) and an optional `#losschart`. Both can fly to the centre and back: `heroTransform(el, S.insetHero)`.
+- `heroTransform(el, h)` works for any absolutely placed panel with `transform-origin: 0 0`.
+- `#side` (top right, 3D template): the running-example inset (`#inset`, an SVG that redraws from the current state each frame) and an optional `#losschart`. Both can fly to the centre and back: `heroTransform(el, S.insetHero)`.
 - Cards (top left): `#eq`, `#arith` (StatQuest arithmetic), `#curv` (the deeper "why"), `#naive` (cost table), and `#recap` (centred). Each one is driven by its `xxxOp` field. Render KaTeX once at load from computed values.
 - `#title` card for beat 0.
 - The caption sits at the bottom centre with the chapter label above it. It fades on each beat change.
@@ -97,25 +102,69 @@ Replace the slider with whatever knob your phenomenon has (k, temperature, depth
 
 `CODE[key] = [title, pythonSource]`. Keep it to 4–8 lines of NumPy that compute **exactly** the scene, with the on-screen numbers in comments (`# dL/dw = -3.33`). Python comments use `#`, and the highlighter colours comments, keywords and numbers. Use plain ASCII in code (`-3.33`, not `−3.33`).
 
-## 11. 2D stage (topics without depth)
+## 11. 2D stage (topics without depth): `player-template-2d.html`
 
-For matrices, sequences, trees and 1-D curves:
-- Keep sections 3, 6, 7 and 8, the player, the caption, the chapter map, the cards, predict and tweak.
-- Replace the Three.js scene with an SVG `<svg id="stage" viewBox="0 0 1600 900">` filling `#app` behind the overlays. Drop the import map, the camera code, OrbitControls, `applyCam`, the ⟲ button and the hint.
-- Labels become SVG `<text>` or HTML positioned in stage coordinates. The morph still works: point `posFn` at a stage coordinate and convert it with the SVG's `getScreenCTM()`.
-- For 2D "zoom in and out", animate the SVG `viewBox` from a `cam: { x, y, w }` state field. It's the same idea as the 3D camera, and the viewer can scroll to zoom and drag to pan (implement it with pointer events, then reset back to the script).
+For matrices, sequences, vectors on a plane, trees and 1-D curves. Same timeline, captions, chapter map, cards, predict, tweak and morph; only the stage changes.
+
+- The stage is `<svg id="stage" viewBox="0 0 1600 900">` with one `<g id="world">` holding your groups. Draw with `svgEl(tag, attrs, parent)` and `attr(el, attrs)`; `mkArrow(parent, color, width, head)` gives `.set(x1, y1, x2, y2)`, `.color(c)`, `.op(v)`.
+- **Camera** is `{ cx, cy, z }` (centre and zoom, z = 1 shows the whole stage), animated through the `viewBox`. The viewer can scroll or pinch to zoom and drag to pan; the ⟲ button / R blends back to the script. Optional `STAGE = { w, h, portraitW, portraitTop, zoom: [min, max] }` before the engine block changes the defaults.
+- **Portrait phones:** `portrait` is true when the screen is taller than wide. The attention template moves its weights panel under the plane in that case (a `transform` on its group in `apply`) and returns a fixed camera from `scriptedCam(S)`. Do the same: re-lay out, don't just shrink.
+- **Hover:** `tipOn(el, () => html)` on any SVG element shows exact values on hover (hidden elements don't fire).
+- **Clicks:** declare `function onStageClick(target, event)`; it runs for clicks that were not drags. Use `data-*` attributes on the elements to know what was clicked, and act only in the tweak beat.
+- **Coordinate spaces:** labels and the morph read positions through `SPACES`. Add groups that have their own transform (`SPACES.p = gPanel`) and return `[x, y, 'p']`.
 
 ## 12. Test hook
 
-The page exposes `window.__gd = { stateAt, BEATS, starts, PATHS, seek(t), t, setPlaying(bool) }`. `scripts/beats.sh` and `scripts/probe.mjs` rely on it. Keep it, and add topic data (like `PATHS`) that your checks need.
+The engine's loop block exposes `window.__gd = { stateAt, BEATS, CHAPTERS, DEFAULTS, CODE, starts, TOTAL, answered, seek(t), gotoBeat(i), t, setPlaying(bool) }`. `lint.mjs`, `beats.sh`, `probe.mjs` and `evals/autograde.mjs` rely on it. Add topic data your checks need with `const TEST = { PATHS, CONFIG }` just before the loop block.
 
 ## 13. Adapting checklist
 
-1. Section 1: the running example and its exact maths. Precompute every path or run the page shows.
-2. Section 2: `V` cameras, `CHAPTERS`, `BEATS`, `DEFAULTS`, `CODE`.
-3. Section 4 (after the toolkit): the scene objects. Reuse `makeRod`, `makeArrow`, `basic`, `setMatOp` and the value colour map.
+1. Section 1: the running example and its exact maths. Precompute every path or run the page shows. Declare here everything captions read.
+2. Section 2: cameras, `CHAPTERS`, `BEATS`, `DEFAULTS`, `CODE` (and `LINEAR` if needed).
+3. Section 4: the scene objects, built with the stage toolkit (3D: `basic`, `setMatOp`, `makeRod`, `makeArrow`, `v3`; 2D: `svgEl`, `attr`, `mkArrow`, `tipOn`).
 4. Section 5: label declarations and morph labels.
-5. Section 6: the inset SVG for the running example, card contents and KaTeX with `\htmlId` targets.
-6. Section 7: `rerunUser` and picking.
-7. Section 8: the body of `apply(S)`.
-8. HTML: the title text, `<title>` (2–4 words), the inset title, card headings, and tweak control labels. Delete overlays you don't use (and their lines in `apply`).
+5. Section 6: inset/plots, card contents, KaTeX with `\htmlId` targets, then `morphTerms = …`.
+6. Section 8: `rerunUser()` (the tweak verdict, computed from the actual run) and picking (`pick(e)` + `ray` in 3D, `onStageClick` in 2D).
+7. Section 9: `apply(S)`: topic overlays and objects only. The engine then applies the camera (`S.cam`, or `scriptedCam(S)`), the labels, the predict/tweak cards, the chapter progress and the clock.
+8. `const TEST = {…}` for probe checks.
+9. HTML: the title text, `<title>` (2–4 words), card headings, tweak control labels, the hint. Delete overlays you don't use (and their lines in `apply`).
+10. Run `node scripts/lint.mjs` before the first screenshot pass.
+
+## 14. Engine regions, sync, and the hooks a topic provides
+
+| Region | File | Holds |
+|---|---|---|
+| `core` | `engine/core.css` | player chrome CSS: labels, cards, predict/tweak cards, caption, bar, code panel, tooltip, phone and reduced-motion rules |
+| `chrome` | `engine/chrome.html` | predict card, code panel, caption, next-episode button, error line, control bar, tooltip |
+| `timeline` | `engine/timeline.js` | auto `dur`, `ends`, `stateAt`, `clamp`/`ease`/`lerp` |
+| `dom` | `engine/dom.js` | `$`, `svgEl`, `attr`, `setOp`, `tex` (KaTeX), `REDUCED`, tooltip, `heroTransform` |
+| `stage3d` / `stage2d` | `engine/stage3d.js` / `stage2d.js` | renderer or SVG camera, viewer hand-off and reset, toolkit, `labelScreen`, `stageResize`, `stageRender` |
+| `labels` | `engine/labels.js` | `addLabel`, `morphLab`, `morphTerms`, `updateLabels` |
+| `player` | `engine/player.js` | timeline state, chapter map, transport and keys, predict cards, captions, code panel, series link, `applyChrome` |
+| `loop` | `engine/loop.js` | the frame loop and `window.__gd`; must be last |
+
+Topic code may override engine CSS after the `core` region (positions of `#predict`, `#tweak`, `#eq`, `#hint`…).
+
+**What the topic provides** (names the engine looks for): `BEATS`, `CHAPTERS`, `DEFAULTS`, `CODE`, `apply(S)`; optional `LINEAR`, `STAGE` (2D), `rerunUser()`, `onStageClick()` (2D), `scriptedCam(S)`, `TEST`. Functions must be function declarations (they're looked up with `typeof`).
+
+**Sync:** `node scripts/sync-engine.mjs <files…>` rewrites each region from `assets/engine/`; `--check` only reports. Lint warns when a file's regions are out of date.
+
+**Upgrading an explainer built before the engine split** (no markers): diff it against the matching template, wrap each block that matches an engine file in its markers, delete duplicates the engine now declares (`$`, `tooltip`, `labels`, camera hand-off, `frame`…), rename what clashes, then sync, lint and re-shoot. It's a manual job; do it only when the user wants the old file upgraded.
+
+## 15. Narration and the transcript toggle
+
+- **Transcript:** the CC button (key T) hides the caption box; the choice is remembered per viewer. Always present, nothing to do.
+- **Narration** is optional and baked in after the explainer is finished: `node $S/voice.mjs ml-viz/<slug>.html --voice am_michael`.
+  It reads every beat's text in the page (so computed numbers are spoken), turns symbols into speech, renders one MP3 per beat
+  with Kokoro (local, cached by text) and embeds them as `<script id="mlx-voice" type="application/json">`. Re-run it after any
+  caption change: it always renders from the current captions and only re-renders the beats that changed.
+- **What is spoken:** `say` if the beat has one, else the caption. `--dry` prints the spoken text; read it and add a `say`
+  wherever maths reads badly aloud (vectors like `(1.30, 0.00)`, `W<sub>Q</sub>·x`, `QK<sup>T</sup>`, ratios `a / b`).
+  Use the same computed values as the caption.
+- **Timing:** with narration, each beat lasts at least its clip + 0.9 s (timeline block). The audio follows seek, pause and speed.
+  At a predict or tweak pause the sentence finishes. If the browser blocks sound before any click, the player waits at the
+  start with a "Play with narration" button. The speaker button (key V) mutes it, remembered per viewer; it's hidden when there's no narration.
+- **Voices:** the user picked `am_michael` (US male, 16 Dec). Others: `af_heart` (US female), `bf_emma` (UK female), `bm_george` (UK male).
+- **Setup (once):** `uv venv -p 3.12 ~/.venvs/kokoro && VIRTUAL_ENV=~/.venvs/kokoro uv pip install "kokoro>=0.9.4" soundfile torch`.
+  Kokoro needs Python ≤ 3.12. Size: about 0.45 MB of audio per minute of speech.
+

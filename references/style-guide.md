@@ -7,9 +7,10 @@ The user ranks these channels. For visuals: Welch Labs > 3Blue1Brown > StatQuest
 2. Rules by channel
 3. The beat recipe
 4. Visual language (palette, type, motion)
-5. Writing captions
-6. Choosing the running example
-7. When to use 3D
+5. The frame: what makes it look like the video
+6. Writing captions
+7. Choosing the running example
+8. Choosing the stage: 3D first
 
 ---
 
@@ -91,7 +92,33 @@ When a topic has more roles (Q/K/V, classes, tokens), add tokens from the same M
 - Transitions use ease-in-out cubic over 1.5–4 s. Discrete steps advance linearly, and each step is a small hop, because a step is a jump, not a slide.
 - Camera moves are slow and deliberate. In every scene, aim the camera **perpendicular to the thing that moves** (a path, a slice, a zig-zag) so it reads as motion across the screen, not toward the viewer.
 
-## 5. Writing captions
+## 5. The frame: what makes it look like the video
+
+The user's favourite explainer is the gradient-descent template. Next to the ones they found flat (attention, RAG, CNN), the story structure is the same. The difference is the frame. Measured on beat screenshots with `scripts/frame.mjs`:
+
+| | Stage filled | Vivid colour | Change per beat |
+|---|---|---|---|
+| Gradient descent (the bar) | 30% | 24% | 12.5 |
+| Attention, RAG, CNN | 4–10% | 2–4% | 4.5–7 |
+
+The flat ones read like slides: a small diagram in a black frame, white lines, grey boxes, bar charts and text panels, with the same framing for 30 beats. The rules:
+
+1. **One hero object fills the stage.** It's something with area: a surface, a field, a volume, a lit grid. When it's the subject it fills about half the stage, and in close-ups it runs off the edges. Never a small figure in the corner of a black screen.
+2. **Colour by value, on the hero.** The quantity the story is about is the hero's colour (and its height, in 3D): the loss as a teal → violet → pink surface, attention weights as a heat field, activations as a glowing grid. White lines and grey boxes are only for annotation.
+3. **The camera re-frames every beat.** Wide, then close on the part that's changing, then side-on, then top-down. Every beat changes something you can see: the framing, the hero's shape, or something moving. Two beats in a row with the same picture is a slide show.
+4. **Something physically moves.** A ball rolls, a kernel sweeps, tokens get pulled together, dots rise into a surface. Find the motion inside the mechanism and make it the main event. Numbers changing inside a panel don't count.
+5. **Keep text off the stage.** Exact numbers live in hover tooltips, one small corner inset and the code panel. A panel full of sentences or labelled bars is a hero moment that flies in and back out (`heroTransform`), not furniture that stays for the whole video.
+6. **Measure it.** After `beats.sh`, run `node scripts/frame.mjs <shots>`. It checks the averages against fill ≥ 20%, colour ≥ 12% and change ≥ 8, and names the thin, grey and static beats. Below the bar means the frame needs work even when lint is clean.
+
+**Finding the hero for an abstract idea** (these show what to look for; they aren't fixed designs):
+- **Attention:** the query × key weights as a heat-coloured landscape of pillars. The output vector is pulled towards the tall ones, visibly.
+- **Convolution:** the image as a lit height-map. The kernel is a glowing tile sweeping across it, and the feature map rises as a second surface beside it, cell by cell.
+- **Embeddings and retrieval:** a large lit sphere with cosine similarity to the query painted on its surface as a heat field. The top-k region glows, rather than sitting as thin arrows in empty space.
+- **K-means:** points on a floor, with each centroid's distance as a cone. The lower envelope of the cones is the assignment, coloured by cluster, so the Voronoi regions appear as the cones' intersections.
+- **Backprop:** the network's layers in space. The gradient flows backwards as light along the edges, with thickness and colour set by its magnitude.
+- **Softmax and temperature:** the logits as pillars, coloured by probability. Changing the temperature melts them flat or sharpens them into one spike.
+
+## 6. Writing captions
 
 - One or two sentences, at most about 230 characters. The viewer reads while watching.
 - Use the same colour spans as the visuals: `<b class="cw">w</b>`, `<b class="cl">L</b>`, `<b class="cg">∇L</b>`.
@@ -100,15 +127,24 @@ When a topic has more roles (Q/K/V, classes, tokens), add tokens from the same M
 - Point at the screen: "Look at the line in the corner", "the orange arrow".
 - Captions that pose a question come before a predict beat. The answer comes in the next beat, not the same one.
 
-## 6. Choosing the running example
+## 7. Choosing the running example
 
 - Pick the smallest example that still shows the whole phenomenon (for example 3 points with 2 parameters, so the loss is a surface you can see).
 - Pick values so the key numbers are clean (−3.33, 5.00, 10.92 → 3.00) and the interesting regimes are reachable. Simulate it in `node -e` first and tune until each regime is clear. For example, the "too small" learning rate had to be 0.02, not 0.05, before it looked slow.
 - If you can, centre the data or choose it so the directions decouple. Then the deeper "why" (curvature per direction) is exact and easy to state.
 - It must not be degenerate. A perfect fit (L = 0) or symmetric data hides the phenomenon.
 
-## 7. When to use 3D
+## 8. Choosing the stage: 3D first
 
-Use 3D when depth carries meaning: loss surfaces, decision boundaries over 2 features, embeddings in 3D, a network's layers in space, a kernel sliding over a volume. The viewer can always orbit, pan and zoom, and the scripted camera takes over again when they press reset.
+**Default to 3D.** The user prefers 3D, and their quality bar is a 3D explainer. Use 2D only when a third axis would add nothing.
 
-Use 2D when the idea is a matrix, a sequence, a tree or a 1-D curve (attention weights, tokenisation, a decision tree, an activation function). 3D for its own sake makes these harder to read. 2D topics still use the same player, timeline, captions, morphs and chapter map. Only the stage changes (see `engine.md` § 2D stage).
+Ask whether the third axis can carry something real:
+- **A value:** height = loss, score, attention weight, activation, probability, distance or density. That turns any matrix or grid into a landscape (attention weights, a feature map, a kernel, a confusion matrix) and any 2D point set into a field (the k-means objective, a classifier's confidence).
+- **A dimension of the data:** embeddings, a decision boundary over 2 features, PCA from 3 dimensions.
+- **Structure in space:** a network's layers, an RNN unrolled over time steps, the volume a kernel slides over, a tree grown downwards.
+
+If it can, use 3D (`assets/player-template.html`). That covers almost every topic, including ones that look flat on paper.
+
+Use 2D (`assets/player-template-2d.html`, `engine.md` § 11) only when the content is symbolic and a height would be decoration: strings and tokenisation, the text rules of one decision tree, a single 1-D function graph. Say in the delivery message why you chose 2D. The frame rules (§ 5) still apply in full: a 2D explainer also needs a hero that fills the stage, colour by value, and change in every beat. The 2D template is the attention explainer, which the user found flat (frame score: 4% fill). Copy its mechanics (SVG stage, zoom and pan, portrait layout), not its look.
+
+In 3D the viewer can always orbit, pan and zoom, and the scripted camera takes over again when they press reset. Keep 3D readable with the label rules in `lessons.md`: threshold faint labels, and fade labels that would show through surfaces.

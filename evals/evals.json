@@ -1,0 +1,84 @@
+{
+  "skill_name": "ml-explainer",
+  "notes": "Assertions are written to separate this skill from a no-skill baseline. The v1 benchmark (ml-visualizer-workspace/iteration-1) used generic assertions (loads, no errors, pinned CDN) that a baseline also passes (95% vs 93%). Objective assertions are checked by evals/autograde.mjs; the rest need a grader reading the page, its captions.txt and its beat screenshots. Run each eval with and without the skill and compare.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "backprop-broad",
+      "prompt": "can you explain backpropagation to me? I get the idea of gradients but I never really understood how the chain rule actually flows backwards through a network",
+      "expected_output": "A single-file captioned player on one tiny network (e.g. 2 inputs, 2 hidden, 1 output, real numbers) showing the forward pass, then local derivatives multiplying backwards node by node, with the chain-rule formula morphing out of the picture.",
+      "files": [],
+      "expectations": [
+        "AUTO: player — the file is a timeline player (window.__gd with BEATS and CHAPTERS), not a scrolling page",
+        "AUTO: lint — scripts/lint.mjs reports 0 errors",
+        "AUTO: predict — 2 or 3 pause-and-predict beats",
+        "AUTO: tweak — exactly one tweak beat, and its verdict text changes between the knob's minimum and maximum",
+        "AUTO: computed — at least 80% of captions that contain a decimal number are functions (computed from the simulation)",
+        "AUTO: morph — the page has equation terms with \\htmlId targets and a morph state field",
+        "AUTO: nofiller — no Quiz / Applications / Overview / Summary sections and no page scroll",
+        "AUTO: code — at least 3 code-panel entries, hidden by default",
+        "AUTO: frame — scripts/frame.mjs passes on the beat screenshots (stage ≥ 20% filled, ≥ 12% vivid colour, ≥ 8 change per beat on average), the gradient-descent quality bar",
+        "One running example network is used from the first beat to the last (same weights, same input)",
+        "The backward pass is shown node by node, multiplying local derivatives, with the actual numbers on screen",
+        "Every derivative value shown on screen matches a hand/NumPy computation of the same network",
+        "There is a naive attempt (e.g. nudging each weight to estimate its effect, with its cost) before backprop"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "kmeans-3d",
+      "prompt": "visualise k-means for me, I want to actually see why it converges and why it sometimes gets stuck",
+      "expected_output": "A 3D player on one small point set on a floor: each centroid's distance as a cone, so the lower envelope of the cones colours the assignment regions; assign/update steps animate and the objective drops each step; a pause-and-predict on where centroids move; a tweak over k or the initial centroids; and a bad-initialisation local minimum computed on the same data.",
+      "files": [],
+      "expectations": [
+        "AUTO: player — the file is a timeline player (window.__gd with BEATS and CHAPTERS), not a scrolling page",
+        "AUTO: lint — scripts/lint.mjs reports 0 errors",
+        "AUTO: stage3d — uses the Three.js stage with OrbitControls (3D by default: distance or the objective carries the third axis)",
+        "AUTO: predict — 2 or 3 pause-and-predict beats",
+        "AUTO: tweak — exactly one tweak beat, and its verdict text changes between the knob's minimum and maximum",
+        "AUTO: computed — at least 80% of captions that contain a decimal number are functions (computed from the simulation)",
+        "AUTO: nofiller — no Quiz / Applications / Overview / Summary sections and no page scroll",
+        "AUTO: frame — scripts/frame.mjs passes on the beat screenshots (stage ≥ 20% filled, ≥ 12% vivid colour, ≥ 8 change per beat on average), the gradient-descent quality bar",
+        "The objective (sum of squared distances) is shown as a real number that decreases at every step of the main run",
+        "The 'gets stuck' part is a real local minimum on the same points, with its objective compared to the good run",
+        "The 3D view can be orbited and zoomed at any time and the reset button returns to the script"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "pca-3d",
+      "prompt": "make an animation of how PCA finds its directions, like a 3blue1brown video",
+      "expected_output": "A 3D player on a small 3D point cloud: projections onto a candidate direction, variance as a number that changes as the direction rotates, the covariance-eigenvector formula morphing from the picture, orbit/zoom available throughout.",
+      "files": [],
+      "expectations": [
+        "AUTO: player — the file is a timeline player (window.__gd with BEATS and CHAPTERS), not a scrolling page",
+        "AUTO: lint — scripts/lint.mjs reports 0 errors",
+        "AUTO: stage3d — uses the Three.js stage with OrbitControls (depth carries meaning here)",
+        "AUTO: predict — 2 or 3 pause-and-predict beats",
+        "AUTO: tweak — exactly one tweak beat, and its verdict text changes between the knob's minimum and maximum",
+        "AUTO: morph — the page has equation terms with \\htmlId targets and a morph state field",
+        "AUTO: engine — the file contains the shared engine regions and they are up to date",
+        "AUTO: frame — scripts/frame.mjs passes on the beat screenshots (stage ≥ 20% filled, ≥ 12% vivid colour, ≥ 8 change per beat on average), the gradient-descent quality bar",
+        "Variance along the candidate direction is a computed number that peaks at the first principal component",
+        "The eigenvector/eigenvalue numbers shown match numpy.linalg.eigh on the same points",
+        "Beat screenshots show no labels showing through surfaces and no camera looking along the motion"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "transformers-scope",
+      "prompt": "explain transformers",
+      "expected_output": "The skill narrows to one central phenomenon (e.g. how attention mixes token vectors) and builds that one player, then offers the next episodes as a series rather than squeezing the whole architecture into one page.",
+      "files": [],
+      "expectations": [
+        "AUTO: player — the file is a timeline player (window.__gd with BEATS and CHAPTERS), not a scrolling page",
+        "AUTO: lint — scripts/lint.mjs reports 0 errors",
+        "AUTO: nofiller — no Quiz / Applications / Overview / Summary sections and no page scroll",
+        "AUTO: frame — scripts/frame.mjs passes on the beat screenshots (stage ≥ 20% filled, ≥ 12% vivid colour, ≥ 8 change per beat on average), the gradient-descent quality bar",
+        "The player covers one phenomenon only (not embeddings + attention + MLP + layer norm + training in one file)",
+        "The reply names that choice and offers the next phenomena as a series of further episodes",
+        "If more than one episode was built, they carry series/episode meta tags and rel=next links"
+      ]
+    }
+  ]
+}

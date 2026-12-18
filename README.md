@@ -22,7 +22,7 @@ Or clone into a single project's `.claude/skills/` folder.
 /ml-explainer attention in transformers
 ```
 
-You can also just ask: "explain backpropagation", "visualise how k-means works", "make a Welch Labs style animation of PCA". Output goes to `ml-viz/<topic>.html`. Open it in a normal browser (it needs WebGL):
+You can also just ask: "explain backpropagation", "visualise how k-means works", "make a Welch Labs style animation of PCA". Output goes to `ml-viz/<topic>.html`. Open it in a normal browser (3D explainers need WebGL):
 
 ```bash
 xdg-open ml-viz/<topic>.html
@@ -33,11 +33,32 @@ xdg-open ml-viz/<topic>.html
 | Path | What it is |
 |---|---|
 | `SKILL.md` | The workflow: pin down the phenomenon, simulate it, write the beat script, build, verify, deliver |
-| `references/style-guide.md` | Each channel's techniques as rules, the 6-chapter beat recipe, colour meanings, caption style |
-| `references/engine.md` | How the player works: beats, state, cameras, morph, predict, tweak, picking, 2D stage |
+| `references/style-guide.md` | Each channel's techniques as rules, the 6-chapter beat recipe, colour meanings, the frame rules (what makes it look like the video), caption style, and choosing the stage (3D first) |
+| `references/engine.md` | How the player works: beats, state, cameras, morph, predict, tweak, picking, both stages, engine regions |
 | `references/lessons.md` | Pitfalls caught while building, so they aren't repeated |
-| `assets/player-template.html` | A complete, verified explainer (gradient descent) used as the template |
-| `scripts/beats.sh`, `scripts/probe.mjs` | Headless-Chromium checks: screenshot every beat, dump captions, drive interactions |
+| `assets/player-template.html` | A complete, verified 3D explainer (gradient descent): the default template and the quality bar |
+| `assets/player-template-2d.html` | A complete, verified 2D explainer (attention) on an SVG stage with zoom and pan, only for topics where a third axis would add nothing |
+| `assets/engine/` | The shared player code, inlined into every explainer between `@engine` markers |
+| `scripts/lint.mjs` | Automatic checks: state keys, beat counts, caption length and timing, hand-typed numbers, label overlap/clipping/fading, cards over captions, at desktop and phone sizes |
+| `scripts/frame.mjs` | Scores the beat screenshots against the quality bar: how much of the stage is filled, how much is in vivid colour, and how much the picture changes per beat. Names the thin, grey and static beats |
+| `scripts/beats.sh`, `scripts/probe.mjs` | Headless-Chromium checks: screenshot every beat in one browser, dump captions, drive interactions (`--offline`, `--reduced-motion`) |
+| `scripts/sync-engine.mjs` | Copies engine fixes from `assets/engine/` into the templates and older explainers |
+| `scripts/voice.mjs` | Bakes a spoken narration (Kokoro, local) into an explainer, one clip per beat |
+| `scripts/bundle-offline.mjs` | Inlines Three.js, KaTeX and fonts so an explainer works with no internet |
+| `scripts/series-index.mjs` | Links the episodes of a series (next-episode button) and writes an index page |
+| `evals/` | Test prompts, trigger queries and an autograder for comparing against a no-skill baseline |
+
+## Offline copies and series
+
+```bash
+node .claude/skills/ml-explainer/scripts/bundle-offline.mjs ml-viz/attention.html
+```
+
+```bash
+node .claude/skills/ml-explainer/scripts/series-index.mjs ml-viz --link
+```
+
+The first writes `attention.offline.html` (about 1 MB; 2.5 MB with Three.js). The second reads `<meta name="series">` / `<meta name="episode">` tags, adds next/previous links and writes `ml-viz/index.html`.
 
 ## The test build: gradient descent
 
@@ -97,3 +118,5 @@ In practice the loss curve is all you ever see. Then a recap.
 - Predict beats pause and wait for an answer, and continue afterwards.
 - Tweak-beat verdicts match theory: smooth below η = 0.5, bouncing between 0.5 and 1.0, blowing up above 1.0.
 - Every caption number comes from the simulation (10.92 → 3.00 in the first step, minimum 0.50, divergence 10.9 → 14.3 → 25.1 → 47.8).
+- `scripts/frame.mjs` scores the 3D template at 30% fill, 24% colour and 12.5 change per beat; the bar is set at 20% / 12% / 8.
+- `scripts/lint.mjs` reports no errors on either template. The 2D template has no warnings; the 3D one keeps a few minor ones (axis labels cut off at the screen edge in close-up shots, mostly on phones). `evals/autograde.mjs` passes every automatic check on both, and fails the rejected v1 page on all of them.

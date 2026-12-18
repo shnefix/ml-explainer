@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/*
+  lint.mjs: catch the mistakes from references/lessons.md automatically, before you look at screenshots.
+
+    node lint.mjs <explainer.html> [--json] [--no-layout]
+
+  Static checks (source text):
+    title is 2–4 words · every CDN URL pinned to an exact version · saturated colours outside the palette ·
+    engine regions present and up to date (sync-engine --check)
+  Script checks (the page's window.__gd in headless Chrome):
+    every key a beat sets exists in DEFAULTS · every code key exists in CODE · chapter indices valid, no empty chapter ·
+    2–3 predict beats, exactly 1 tweak beat · predict.correct is a valid option · captions ≤ 230 characters ·
+    dur ≥ reading time and ≥ T + 2 · fixed-text captions with decimal numbers (should be computed functions) ·
+    no page errors · title beat first, recap/empty-stage last
+  Layout checks (each beat, at 1440×900 and 390×844, at start + T + 0.4 s):
+    visible labels overlapping each other · labels clipped by the screen edge · labels under a card/panel ·
+    faint leftovers (labels at 0.05–0.3 opacity) · caption overlapping a card · horizontal overflow
+
+  Prints errors (must fix) and warnings (look at the screenshot). Exit 1 if any error.
+*/
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const file = args.find(a => !a.startsWith('--'));
+if (!file) { console.error('usage: node lint.mjs <explainer.html> [--json] [--no-layout]'); process.exit(2); }
+const JSON_OUT = args.includes('--json'), LAYOUT = !args.includes('--no-layout');
+const src = readFileSync(file, 'utf8');
+const errors = [], warnings = [];
+const E = (m) => errors.push(m), W = (m) => warnings.push(m);
+
+/* ---------- static ---------- */
+const title = (src.match(/<title>([^<]*)<\/title>/) || [])[1];
+if (!title) E('no <title>');
+else { const n = title.trim().split(/\s+/).length; if (n < 1 || n > 4) W(`<title> "${title}" has ${n} words (aim for 2–4)`); }
+for (const m of src.matchAll(/https:\/\/(?:cdn\.jsdelivr\.net\/npm|unpkg\.com)\/([^"'\s)]+)/g)) {
+  const spec = m[1].split('/')[0].startsWith('@') ? m[1].split('/').slice(0, 2).join('/') : m[1].split('/')[0];
+  if (!/@\d+\.\d+\.\d+/.test(spec)) E(`CDN URL not pinned to an exact version: ${m[0]}`);
+}
+// palette: style-guide colours + the loss colormap; neutrals (low saturation) are always fine
+const PALETTE = ['#58C4DD', '#83C167', '#FC6255', '#F4D345', '#FF9F43', '#9A72AC', '#E07A5F', '#5CD0B3',
+  '#0f3a48', '#256f86', '#7d5aa6', '#88aaff', '#c792ea', '#f78c6c'].map(c => c.toLowerCase());
+const sat = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === 0 ? 0 : (mx - mn) / mx; };
+const offPalette = new Set();
+for (const m of src.matchAll(/#([0-9a-fA-F]{6})\b/g)) { const h = '#' + m[1].toLowerCase(); if (!PALETTE.includes(h) && sat(h) > 0.35) offPalette.add(h); }
+if (offPalette.size) W(`saturated colours outside the style-guide palette (one meaning per colour): ${[...offPalette].join(' ')}`);
+if (!/@engine:/.test(src)) W('no engine regions: this file predates the shared engine (sync-engine can\'t upgrade it)');
+else {
+  try { execFileSync('node', [join(HERE, 'sync-engine.mjs'), '--check', file], { stdio: 'pipe' }); }
+  catch { W('engine regions are out of date: run node scripts/sync-engine.mjs ' + file); }
+}
+
+/* ---------- script + layout, in headless Chrome ---------- */
+const SCRIPT = `
+  await wait(500); const g = window.__gd; if (!g) return { noHook: true };
+  g.setPlaying(false);
+  const plain = c => String(typeof c === 'function' ? c() : c).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
+  const beats = g.BEATS.map((b, i) => ({ i, ch: b.ch, dur: b.dur, T: b.T, code: b.code, tweak: !!b.tweak,
+    predict: b.predict ? { n: b.predict.options.length, correct: b.predict.correct } : null,
+    capFn: typeof b.cap === 'function', cap: plain(b.cap), setKeys: Object.keys(b.set || {}) }));
+  const info = { beats, chapters: g.CHAPTERS, defaults: Object.keys(g.DEFAULTS || {}), code: Object.keys(g.CODE || {}) };
+  if (!${LAYOUT}) return info;
+  const vis = e => { if (!e || e.classList.contains('hidden')) return false; let o = 1, n = e;
+    while (n && n !== document.body) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return false; o *= +cs.opacity; n = n.parentElement; } return o; };
+  const R = e => e.getBoundingClientRect();
+  const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  const name = e => (e.id ? '#' + e.id : '') || ((e.querySelector('annotation') || {}).textContent || e.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 28) || e.className;
+  const issues = [];
+  for (const b of beats) {
+    g.seek(g.starts[b.i] + b.T + 0.4); await wait(450);   // captions swap 220 ms after a beat change
+    const out = [];
+    const labs = [...document.querySelectorAll('#labels .lab')].map(e => ({ e, o: vis(e), r: R(e) })).filter(l => l.o > 0.05 && l.r.width > 0);
+    const shown = labs.filter(l => l.o >= 0.3);
+    for (const l of labs) if (l.o < 0.3) out.push('faint label (opacity < 0.3, reads as clutter): ' + name(l.e));
+    for (const l of shown) { const r = l.r, inside = r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;   // fully off-screen is fine
+      if (inside && (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight)) out.push('label cut off by the screen edge: ' + name(l.e)); }
+    for (let a = 0; a < shown.length; a++) for (let c = a + 1; c < shown.length; c++) {
+      const ov = inter(shown[a].r, shown[c].r), small = Math.min(shown[a].r.width * shown[a].r.height, shown[c].r.width * shown[c].r.height);
+      if (small > 0 && ov / small > 0.25) out.push('labels overlap: ' + name(shown[a].e) + ' / ' + name(shown[c].e));
+    }
+    const boxes = [...document.querySelectorAll('.card, .panel, #code.open, #bar')].filter(e => vis(e) > 0.3).map(e => ({ e, r: R(e) }));
+    for (const l of shown) for (const bx of boxes) if (!bx.e.contains(l.e) && inter(l.r, bx.r) > 0.3 * l.r.width * l.r.height) out.push('label under ' + name(bx.e) + ': ' + name(l.e));
+    const cap = document.getElementById('captext');
+    if (cap && vis(cap) && cap.innerText.trim()) for (const bx of boxes.filter(x => x.e.id !== 'bar')) if (inter(R(cap), bx.r) > 40) out.push('caption overlaps ' + name(bx.e));
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.push('horizontal overflow');
+    if (out.length) issues.push({ beat: b.i, out: [...new Set(out)] });
+  }
+  info.layout = issues; return info;`;
+
+function runProbe(size) {
+  let raw;
+  try { raw = execFileSync('node', [join(HERE, 'probe.mjs'), file, '--size', size, '--timeout', '300000', '--eval', SCRIPT], { encoding: 'utf8', maxBuffer: 64 << 20 }); }
+  catch (e) { raw = e.stdout || '{}'; }
+  try { return JSON.parse(raw); } catch { return { errors: ['probe output unreadable'] }; }
+}
+
+const desk = runProbe('1440x900');
+for (const e of desk.errors || []) E('page error: ' + e);
+const g = desk.result;
+if (!g || g.noHook) E('window.__gd test hook missing: keep the engine loop block');
+else {
+  const D = new Set(g.defaults), C = new Set(g.code);
+  const predicts = g.beats.filter(b => b.predict), tweaks = g.beats.filter(b => b.tweak);
+  if (predicts.length < 2 || predicts.length > 3) W(`${predicts.length} pause-and-predict beats (aim for 2–3)`);
+  if (tweaks.length !== 1) E(`${tweaks.length} tweak beats (need exactly 1)`);
+  const usedCh = new Set();
+  for (const b of g.beats) {
+    usedCh.add(b.ch);
+    for (const k of b.setKeys) if (!D.has(k)) E(`beat ${b.i}: sets "${k}", which is not in DEFAULTS (it will jump instead of animating, and scrubbing breaks)`);
+    if (b.code && !C.has(b.code)) E(`beat ${b.i}: code key "${b.code}" is not in CODE`);
+    if (!(b.ch >= 0 && b.ch < g.chapters.length)) E(`beat ${b.i}: chapter ${b.ch} out of range`);
+    if (b.predict && !(b.predict.correct >= 0 && b.predict.correct < b.predict.n)) E(`beat ${b.i}: predict.correct = ${b.predict.correct} is not one of its ${b.predict.n} options`);
+    if (b.predict && b.predict.n < 2) E(`beat ${b.i}: predict needs at least 2 options`);
+    if (b.i === 0) continue;   // title card
+    const n = b.cap.length;
+    if (n > 230) W(`beat ${b.i}: caption is ${n} characters (max ~230; split the beat)`);
+    const need = Math.max(b.T + 2, n / 16 + 1.5);
+    if (b.dur + 0.5 < need) W(`beat ${b.i}: dur ${b.dur}s is shorter than the reading time (~${need.toFixed(1)}s for ${n} characters)`);
+    if (!b.capFn && /\d\.\d/.test(b.cap)) W(`beat ${b.i}: fixed-text caption contains a decimal number ("${(b.cap.match(/[−-]?\d+\.\d+/) || [''])[0]}"); make cap a function that formats the simulated value`);
+    if (!n && b.i !== g.beats.length - 1) W(`beat ${b.i}: empty caption`);
+  }
+  g.chapters.forEach((name, c) => { if (!usedCh.has(c)) E(`chapter ${c} "${name}" has no beats`); });
+  const lay = [];
+  for (const it of g.layout || []) for (const o of it.out) lay.push(['desktop', it.beat, o]);
+  if (LAYOUT) {
+    const phone = runProbe('390x844');
+    for (const it of (phone.result && phone.result.layout) || []) for (const o of it.out) lay.push(['phone', it.beat, o]);
+  }
+  groupLayout(lay).forEach(W);
+}
+
+// one line per (view, problem kind, set of beats), listing the elements: 500 lines of repeats become a handful
+function groupLayout(items) {
+  const runs = a => { const r = []; for (const x of a) { const l = r[r.length - 1]; if (l && x === l[1] + 1) l[1] = x; else r.push([x, x]); }
+    return r.map(([a, b]) => a === b ? a : `${a}–${b}`).join(', '); };
+  const byMsg = new Map();
+  for (const [view, beat, msg] of items) { const k = view + '\u0000' + msg; if (!byMsg.has(k)) byMsg.set(k, new Set()); byMsg.get(k).add(beat); }
+  const byKind = new Map();
+  for (const [k, beats] of byMsg) {
+    const [view, msg] = k.split('\u0000'), i = msg.indexOf(': '), kind = i >= 0 ? msg.slice(0, i) : msg, what = i >= 0 ? msg.slice(i + 2) : '';
+    const bl = [...beats].sort((a, b) => a - b), key = [view, kind, bl.join(',')].join('\u0000');
+    if (!byKind.has(key)) byKind.set(key, { view, kind, bl, what: [] }); if (what) byKind.get(key).what.push(what);
+  }
+  return [...byKind.values()].map(g => `${g.view} beat${g.bl.length > 1 ? 's' : ''} ${runs(g.bl)}: ${g.kind}${g.what.length ? ': ' + (g.what.length > 6 ? g.what.slice(0, 6).join(', ') + ` … (+${g.what.length - 6})` : g.what.join(', ')) : ''}`);
+}
+
+if (JSON_OUT) console.log(JSON.stringify({ file, errors, warnings, beats: g && g.beats ? g.beats.length : 0 }, null, 2));
+else {
+  console.log(`lint ${file}: ${errors.length} error(s), ${warnings.length} warning(s)`);
+  for (const e of errors) console.log('  ERROR   ' + e);
+  for (const w of warnings) console.log('  warn    ' + w);
+}
+process.exit(errors.length ? 1 : 0);

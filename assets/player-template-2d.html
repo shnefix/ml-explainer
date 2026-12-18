@@ -1,0 +1,1179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+/* @engine:core */
+/* ml-explainer engine CSS: player chrome shared by every explainer. Edit here, then run scripts/sync-engine.mjs. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+#app{position:fixed;inset:0}
+svg text{font-family:Inter,sans-serif}
+svg .mono{font-family:"JetBrains Mono",monospace}
+
+/* stage-anchored HTML labels (also the morph into the equation) */
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;color:var(--dim);
+  transform:translate(-50%,-50%);will-change:transform,opacity;text-shadow:0 1px 3px #000}
+.lab.big{font-size:19px;font-weight:600}
+.lab.tag{background:rgba(11,13,16,.75);border:1px solid var(--line);padding:3px 8px;border-radius:6px;color:var(--fg)}
+.lab .katex{font-size:1.15em}
+.lab small{display:block;text-align:center;font-size:11px;opacity:.9}
+
+/* panels and cards */
+.panel,.card{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.card{top:16px;left:16px;max-width:min(470px,calc(100vw - 32px));padding:14px 18px;pointer-events:auto}
+.card h4{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.card .row{margin:5px 0}
+#recap{left:50%;top:44%;transform:translate(-50%,-50%);max-width:min(620px,calc(100vw - 32px));padding:22px 26px}
+#recap ol{margin:0;padding-left:22px} #recap li{margin:8px 0;font-size:17px}
+#title{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:calc(100% - 32px)}
+#title h1{font-size:clamp(30px,5vw,54px);margin:0;font-weight:700;letter-spacing:-.02em}
+#title p{color:var(--dim);font-size:clamp(15px,2vw,19px);margin:10px 0 0}
+
+/* predict + tweak */
+#predict{width:100%;max-width:min(540px,calc(100vw - 32px))}
+#predict .q{font-weight:600;margin-bottom:10px}
+.opts{display:flex;flex-direction:column;gap:8px}
+button{font:inherit;color:inherit}
+.opt{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:9px 12px;text-align:left;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--grad)}
+.opt.right{border-color:#83C167;background:rgba(131,193,103,.12)}
+.opt.wrong{border-color:var(--loss);background:rgba(252,98,85,.10)}
+.opt:disabled{cursor:default}
+.fb{margin-top:10px;color:var(--dim);min-height:1em}
+.btn{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.13)}
+.btn.primary{border-color:var(--grad);color:var(--grad)}
+#tweak{width:340px}
+#tweak label{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+#tweak input[type=range]{width:100%;accent-color:var(--step)}
+#tweak .res{font-size:13px;margin:8px 0 10px;min-height:2.8em}
+#tweak .row{display:flex;gap:8px}
+
+/* caption */
+#caption{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);width:min(880px,calc(100% - 32px));
+  text-align:center;pointer-events:none}
+#chapname{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+#captext{display:inline-block;font-size:clamp(15px,1.7vw,19px);line-height:1.5;background:rgba(11,13,16,.75);
+  padding:8px 16px;border-radius:10px;transition:opacity .35s}
+#captext.fade{opacity:0}
+#captext:empty{display:none}
+body.nocap #caption{opacity:0}
+#voicestart{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:17px;padding:12px 22px;display:none;z-index:5;background:var(--panel)}
+#voicestart.show{display:block}   /* transcript hidden: the chapter map still names the chapter */
+
+/* control bar + chapter map */
+#bar{position:absolute;left:0;right:0;bottom:0;height:66px;display:flex;align-items:center;gap:10px;padding:0 16px;
+  background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.ib{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);
+  display:grid;place-items:center;cursor:pointer;flex:none}
+.ib:hover{background:rgba(255,255,255,.14)}
+.ib svg{width:16px;height:16px;fill:currentColor}
+.ib.on{color:var(--grad);border-color:var(--grad)}
+#track{flex:1;position:relative;height:44px;cursor:pointer;min-width:80px}
+#segs{position:absolute;left:0;right:0;bottom:12px;height:6px;display:flex;gap:4px}
+.seg{position:relative;height:100%;background:rgba(255,255,255,.14);border-radius:3px}
+.seg i{position:absolute;inset:0;width:0;background:var(--fg);border-radius:3px}
+.seg .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.6)}
+.seg span{position:absolute;bottom:12px;left:0;font-size:11px;color:var(--dim);white-space:nowrap;pointer-events:none;
+  overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.seg.cur span{color:var(--fg)}
+#time{font:12px "JetBrains Mono",monospace;color:var(--dim);flex:none;min-width:84px;text-align:right}
+#speed{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:5px;font:12px Inter;flex:none}
+
+/* series: next-episode button on the last beat */
+#nextep{position:absolute;right:16px;bottom:84px;z-index:4;text-decoration:none;color:var(--grad);display:none}
+#nextep.show{display:inline-block}
+
+/* code panel */
+#code{position:absolute;top:16px;right:16px;bottom:84px;width:min(460px,calc(100vw - 32px));z-index:5;
+  background:rgba(10,12,16,.95);border:1px solid var(--line);border-radius:12px;padding:16px;
+  transform:translateX(calc(100% + 24px));transition:transform .35s ease;overflow:auto}
+#code.open{transform:none}
+#code h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#code p{color:var(--dim);font-size:13px;margin:0 0 10px}
+#code pre{margin:0;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre;color:#d7dae0}
+#code .cm{color:#6b7480} #code .kw{color:#c792ea} #code .nu{color:#f78c6c}
+
+#tooltip{position:fixed;pointer-events:none;background:rgba(10,12,16,.95);border:1px solid var(--line);border-radius:8px;
+  padding:7px 10px;font:12px/1.5 "JetBrains Mono",monospace;opacity:0;transition:opacity .12s;z-index:10;white-space:nowrap}
+#hint{position:absolute;left:16px;bottom:74px;font-size:12px;color:var(--dim);pointer-events:none;transition:opacity .4s}
+#err{position:absolute;inset:auto 16px 90px 16px;color:var(--loss);font:13px monospace;display:none}
+.hidden{visibility:hidden}
+
+@media (max-width:760px){
+  .card{max-width:calc(100vw - 20px);left:10px;top:10px;padding:10px 12px;font-size:13px}
+  .seg span{display:none}
+  #time{display:none} #speed{display:none}
+  #caption{bottom:70px}
+  #tweak{width:calc(100vw - 20px)}
+  #bar{gap:6px;padding:0 10px}
+  #hint{display:none}
+  #recap{padding:14px 16px} #recap li{font-size:14px;margin:5px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  #captext,#code,#tooltip,#hint{transition:none}
+}
+/* @end:core */
+/* ---------- [TOPIC] CSS: colour tokens, stage, this topic's card positions ---------- */
+:root{
+  --bg:#0b0d10; --fg:#e6e8eb; --dim:#8b95a3; --faint:#454d58;
+  --panel:rgba(15,18,23,.9); --line:rgba(255,255,255,.09);
+  /* one meaning per colour, shared by stage, overlays, maths and code */
+  --loss:#FC6255; --grad:#F4D345; --step:#FF9F43;
+  --q:#9A72AC; --k:#5CD0B3; --v:#E07A5F;
+}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
+#stage.drag{cursor:grabbing}
+.cl{color:var(--loss)} .cg{color:var(--grad)} .cs{color:var(--step)} .cq{color:var(--q)} .ck{color:var(--k)} .cv{color:var(--v)}
+b.cl,b.cg,b.cs,b.cq,b.ck,b.cv{font-weight:600}
+.tk{font-weight:600;color:#fff}
+.lab.big{font-size:21px}
+.card{max-width:min(480px,calc(100vw - 32px))}
+#eq{left:50%;top:auto;bottom:172px;transform:translateX(-50%);max-width:calc(100vw - 32px)}
+#eq .katex-display{margin:.2em 0}
+#eq .katex{font-size:1.5em}
+#arith .katex,#sqrtd .katex{font-size:1.02em}
+#arith .row,#sqrtd .row{margin:6px 0}
+#sqrtd table{border-collapse:collapse;font-size:14px;margin-top:4px}
+#sqrtd td{padding:3px 12px 3px 0} #sqrtd td.n{font-family:"JetBrains Mono",monospace;text-align:right}
+#tweak{width:350px}
+#tweak input[type=range]{accent-color:#e6e8eb}
+#tweak .res{min-height:4.2em}
+#tweak .toks{display:flex;gap:6px;margin:8px 0 2px}
+#tweak .toks button{flex:1;padding:5px 0;font-size:13px}
+#tweak .toks button.on{border-color:#fff;background:rgba(255,255,255,.16)}
+#hint{left:auto;right:16px}
+@media (max-width:760px){
+  #recap{top:12px;transform:translateX(-50%)}
+  #eq{bottom:206px} #eq .katex{font-size:1.05em}
+  #arith .katex,#sqrtd .katex{font-size:.9em}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" tabindex="0"
+       aria-label="The token vectors on a 2D plane, and the attention weights. Scroll to zoom, drag to pan.">
+    <g id="world">
+      <g id="plane"></g>
+      <g id="strip"></g>
+      <g id="panelG"></g>
+    </g>
+  </svg>
+  <div id="labels"></div>
+
+  <div id="title"><h1>Attention</h1><p>How a word borrows meaning from the words around it</p></div>
+
+  <div id="eq" class="card"><div id="eqbody"></div></div>
+  <div id="arith" class="card"><h4 id="arithh"></h4><div id="arithbody"></div></div>
+  <div id="sqrtd" class="card"><h4>Why divide by √d</h4><div id="sqrtbody"></div></div>
+  <div id="recap" class="card">
+    <h4>Recap</h4>
+    <ol id="recapol"></ol>
+  </div>
+
+  <div id="tweak" class="card">
+    <h4>Your turn</h4>
+    <label><span>score scale <b>c</b> &nbsp;(weights = softmax(c · q·k))</span><b id="scv">0.71</b></label>
+    <input id="sc" type="range" min="0" max="5" step="0.01" value="0.71" aria-label="score scale">
+    <div style="font-size:12px;color:var(--dim)">Who is asking? (or click a word on the plane)</div>
+    <div class="toks" id="toks"></div>
+    <div class="res" id="tres"></div>
+    <div class="row"><button class="btn" id="treset">↺ Back to 1/√2</button><button class="btn primary" id="tnext">Continue ▸</button></div>
+  </div>
+  <div id="hint">scroll / pinch to zoom · drag to pan · hover any number</div>
+<!-- @engine:chrome -->
+  <!-- ml-explainer engine HTML: caption, code panel, control bar. Edit here, then run scripts/sync-engine.mjs. -->
+  <div id="predict" class="card"></div>
+  <aside id="code" aria-label="Code for this scene"><h4>The code for this scene</h4><p id="codenote"></p><pre id="codepre"></pre></aside>
+  <div id="caption" aria-live="polite"><div id="chapname"></div><div id="captext"></div></div>
+  <a id="nextep" class="btn primary" href="#">Next episode ▸</a>
+  <div id="err"></div>
+  <button id="voicestart" class="btn primary">▶ Play with narration</button>
+  <div id="bar">
+    <button class="ib" id="prev" title="Previous beat (←)" aria-label="Previous beat"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+    <button class="ib" id="play" title="Play / pause (space)" aria-label="Play"><svg viewBox="0 0 16 16" id="playicon"><path d="M4 2l10 6-10 6z"/></svg></button>
+    <button class="ib" id="next" title="Next beat (→)" aria-label="Next beat"><svg viewBox="0 0 16 16"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+    <div id="track" role="slider" aria-label="Timeline" tabindex="0"><div id="segs"></div></div>
+    <div id="time">0:00 / 0:00</div>
+    <select id="speed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+    <button class="ib" id="voicebtn" title="Turn on narration (V)" aria-label="Narration" aria-pressed="false"><svg viewBox="0 0 16 16" id="voiceicon"></svg></button>
+    <button class="ib on" id="capbtn" title="Hide transcript (T)" aria-label="Transcript" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M2 3h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm.5 1.5v7h11v-7zM7 6.6l-.9.6A1.2 1.2 0 0 0 5 6.6a1.4 1.4 0 0 0 0 2.8 1.2 1.2 0 0 0 1.1-.6l.9.6A2.3 2.3 0 0 1 5 10.5a2.5 2.5 0 0 1 0-5 2.3 2.3 0 0 1 2 1.1zm5 0l-.9.6a1.2 1.2 0 0 0-1.1-.6 1.4 1.4 0 0 0 0 2.8 1.2 1.2 0 0 0 1.1-.6l.9.6a2.3 2.3 0 0 1-2 1.1 2.5 2.5 0 0 1 0-5 2.3 2.3 0 0 1 2 1.1z"/></svg></button>
+    <button class="ib" id="codebtn" title="Show code (C)" aria-label="Show code"><svg viewBox="0 0 16 16"><path d="M5.5 3.5L1 8l4.5 4.5 1.1-1.1L2.2 8l3.4-3.4zM10.5 3.5L9.4 4.6 12.8 8l-3.4 3.4 1.1 1.1L15 8z"/></svg></button>
+    <button class="ib" id="viewbtn" title="Reset view to the script (R)" aria-label="Reset view"><svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-1.2-2.8L8.5 7.5H14V2l-1.8 1.8A6 6 0 0 0 8 2z"/></svg></button>
+  </div>
+  <div id="tooltip"></div>
+<!-- @end:chrome -->
+</div>
+
+<script>
+/* =====================================================================
+   1. [TOPIC] THE RUNNING EXAMPLE: one attention head over four 2-number
+      token vectors. Every arrow, bar, cell, caption and code comment is
+      computed from these lines. Nothing is faked.
+   ===================================================================== */
+const TOK = ['the', 'muddy', 'river', 'bank'];
+const X  = [[0.4, 0.3], [1.2, -0.5], [2.2, 0.1], [1.3, 1.3]];   // dims: [water, money]. Hand-picked toy embedding.
+const WQ = [[1, 0], [-1, 1]];        // query = WQ·x  (for bank: strips the money part)
+const WK = [[1, 0], [0, 1]];         // key   = WK·x  (identity, to keep the picture simple)
+const WV = [[1, 0], [0, 0.6]];       // value = WV·x  (keeps water, shrinks money)
+const D = 2, SCALE0 = 1 / Math.sqrt(D);
+const mv = (M, x) => [M[0][0]*x[0] + M[0][1]*x[1], M[1][0]*x[0] + M[1][1]*x[1]];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1];
+const softmax = s => { const m = Math.max(...s.filter(isFinite)); const e = s.map(v => isFinite(v) ? Math.exp(v - m) : 0); const z = e.reduce((a, b) => a + b, 0); return e.map(v => v / z); };
+const angle = v => Math.atan2(v[1], v[0]) * 180 / Math.PI;
+const Q = X.map(x => mv(WQ, x)), K = X.map(x => mv(WK, x)), V = X.map(x => mv(WV, x));
+
+function attendRow(i, scale = SCALE0, mask = false) {
+  const q = Q[i], scores = K.map(k => dot(q, k));
+  const scaled = scores.map((s, j) => (mask && j > i) ? -Infinity : s * scale);
+  const w = softmax(scaled);
+  const o = [0, 1].map(d => w.reduce((a, wj, j) => a + wj * V[j][d], 0));
+  const nx = [X[i][0] + o[0], X[i][1] + o[1]];
+  return { i, q, scores, scaled, ex: scaled.map(s => isFinite(s) ? Math.exp(s) : 0), w, o, nx, a0: angle(X[i]), a1: angle(nx) };
+}
+const ATT  = TOK.map((_, i) => attendRow(i));
+const ATTM = TOK.map((_, i) => attendRow(i, SCALE0, true));          // causal mask
+const B = ATT[3];                                                    // bank: the token the story follows
+const MEAN = [0, 1].map(d => X.reduce((a, x) => a + x[d], 0) / 4);   // naive attempt 1: plain average
+const RAWS = X.map(x => dot(X[3], x));                               // naive attempt 2: bank · x
+const RAWW = softmax(RAWS.map(s => s * SCALE0));
+const HOT = softmax(B.scores.map(s => s * SCALE0 * 10));             // scores 10x bigger
+const wFor = (i, c) => softmax(K.map(k => dot(Q[i], k) * c));
+// tweak thresholds for bank, by bisection: where its top weight crosses 0.30 and 0.95
+function crossAt(target) { let lo = 0, hi = 20; for (let it = 0; it < 60; it++) { const m = (lo + hi) / 2; (Math.max(...wFor(3, m)) < target ? lo = m : hi = m); } return (lo + hi) / 2; }
+const C_FLAT = crossAt(0.30), C_HARD = crossAt(0.95);
+
+// why √d: random queries/keys with N(0,1) entries, seeded so the numbers never change
+let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2**32;
+const gauss = () => { const u = rnd() || 1e-9, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const SQRT = [2, 64, 512].map(d => {
+  let ss = 0, mr = 0, ms = 0; const N = 600;
+  for (let t = 0; t < N; t++) {
+    const q = Array.from({ length: d }, gauss);
+    const sc = [0, 1, 2, 3].map(() => { let s = 0; for (let k = 0; k < d; k++) s += q[k] * gauss(); return s; });
+    ss += sc.reduce((a, b) => a + b * b, 0) / 4; mr += Math.max(...softmax(sc)); ms += Math.max(...softmax(sc.map(v => v / Math.sqrt(d))));
+  }
+  return { d, sd: Math.sqrt(ss / N), maxRaw: mr / N, maxScaled: ms / N };
+});
+// zoom out: 16 tokens, random 64-number queries and keys, causal softmax(QKᵀ/√64)
+const BIGN = 16, BIG = (() => {
+  const d = 64, qs = [], ks = [];
+  for (let i = 0; i < BIGN; i++) { qs.push(Array.from({ length: d }, gauss)); ks.push(Array.from({ length: d }, gauss)); }
+  return qs.map((q, i) => softmax(ks.map((k, j) => j > i ? -Infinity : q.reduce((a, v, t) => a + v * k[t], 0) / Math.sqrt(d))));
+})();
+
+const fmt = (v, d = 2) => (v < -0.5 * 10 ** -d ? '−' : '') + Math.abs(v).toFixed(d);
+const vec = (v, d = 2) => `(${fmt(v[0], d)}, ${fmt(v[1], d)})`;
+const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+const deg = v => v.toFixed(1) + '°';
+const a2 = v => v.toFixed(2);   // plain ASCII for code comments
+
+/* World mapping: plane coordinates → stage (SVG) coordinates */
+const O = { x: 300, y: 520 }, U = 150;
+const P = (x, y) => [O.x + U * x, O.y - U * y];
+const PX = 1120, PY = 175;                         // the weights panel (bars / matrix)
+
+/* =====================================================================
+   2. [TOPIC] THE SCRIPT. Each beat declares END values; the player
+      interpolates. The scene is a pure function of time.
+   ===================================================================== */
+const V2 = {   // cameras: centre (cx, cy) and zoom z (1 = whole 1600×900 stage)
+  full:  { cx: 860, cy: 430, z: 1 },
+  plane: { cx: 580, cy: 430, z: 1.5 },
+  bank:  { cx: 560, cy: 420, z: 1.5 },
+  proj:  { cx: 860, cy: 430, z: 1 },
+  chain: { cx: 440, cy: 470, z: 1.8 },
+  wide:  { cx: 830, cy: 470, z: 0.93 },
+};
+const CHAPTERS = ['The question', 'Naive mixing', 'Query, key, value', 'The formula', 'The scale', 'Zoom out'];
+const tk = s => `<span class="tk">${s}</span>`;
+const bars = a => ({ b0: a[0], b1: a[1], b2: a[2], b3: a[3] });
+const w = B.w;
+
+const BEATS = [
+  { ch: 0, dur: 4.5, T: 1, set: { titleOp: 1, cam: V2.full }, cap: '' },
+  { ch: 0, T: 2, set: { titleOp: 0, tokOp: 1, planeOp: 1, arrOp: 1, cam: V2.full }, code: 'data',
+    cap: `Four tokens: ${tk('the muddy river bank')}. A transformer turns each token into a vector. Ours have just 2 numbers each, so every word is an arrow on this plane.` },
+  { ch: 0, set: { refOp: 1 },
+    cap: `Pretend the two directions mean something: right is "water", up is "money". The faint words are only landmarks: shore and stream lie to the right, cash and loan up top.` },
+  { ch: 0, T: 2, set: { refOp: 0.5, focusHi: 1, gaugeOp: 1, cam: V2.bank },
+    cap: () => `Now look at ${tk('bank')} = ${vec(X[3])}. It points at exactly ${deg(B.a0)}, halfway between a riverbank and a money bank. On its own, the vector can't tell which one this sentence means.` },
+  { ch: 0, T: 2, set: { cam: V2.full },
+    cap: `The clue is right next to it: ${tk('river')}. How does bank's vector pull in information from the words around it? That's the job of attention.` },
+
+  { ch: 1, T: 2, set: { panelOp: 1, barKind: 'uniform', ...bars([0.25, 0.25, 0.25, 0.25]), barMax: 1, meanOp: 1, gaugeOp: 0, cam: V2.full }, code: 'naive',
+    cap: () => `Simplest idea: give every token the average of all four vectors, each word weighted ¼ (the bars). The average is ${vec(MEAN)}, the red dot.` },
+  { ch: 1, set: { collapseOp: 1, focusHi: 0.3 },
+    cap: `The problem: every token gets the same answer. "the" receives exactly what "bank" receives, and "the" counts as much as "river". Who is asking makes no difference.` },
+  { ch: 1, T: 2.5, set: { meanOp: 0, collapseOp: 0, focusHi: 1, projOp: 1, barKind: 'rawS', ...bars(RAWS), barMax: 3.5, cam: V2.proj }, code: 'raw',
+    cap: `Better: let the weights depend on the pair. Score each word by how well it lines up with bank: the dot product bank · x. The dashed lines drop each word onto bank's direction.`,
+    predict: { q: 'Using bank · x as the score, which word does bank score highest?',
+      options: ['river, the word that settles the meaning', 'bank itself', 'muddy, its nearest neighbour on the plane'], correct: 1,
+      explain: `bank · bank = |bank|² = ${fmt(RAWS[3])} beats bank · river = ${fmt(RAWS[2])}. A vector always lines up well with itself.` } },
+  { ch: 1, T: 2, set: { barKind: 'raw', ...bars(RAWW), barMax: 1, rawBad: 1 },
+    cap: () => `Itself: bank · bank = ${fmt(RAWS[3])} beats bank · river = ${fmt(RAWS[2])}. As weights, bank keeps ${pct(RAWW[3])} of itself. And the score is symmetric: river would have to care about bank exactly as much.` },
+
+  { ch: 2, T: 2, set: { rawBad: 0, projOp: 0, panelOp: 0.25, qOp: 1, cam: V2.bank }, code: 'qk',
+    cap: `The fix: give every token two more vectors, each made by a learned matrix. A <b class="cq">query</b>: what am I looking for? And a <b class="ck">key</b>: what do I contain?` },
+  { ch: 2, T: 3, set: { qT: 1 },
+    cap: () => `bank's query is W<sub>Q</sub>·${vec(X[3])} = <b class="cq">${vec(B.q)}</b>. The money part is gone, so it points straight along water. In effect bank asks: "is anything here about water?"` },
+  { ch: 2, T: 2, set: { keyT: 1, cam: V2.proj },
+    cap: `Keys answer that question. Here W<sub>K</sub> is the identity, so each <b class="ck">key</b> is just the token's own arrow, tinted teal. In a real model W<sub>K</sub> is learned too.` },
+  { ch: 2, T: 2.5, set: { projOp: 1, panelOp: 1, barKind: 'score', ...bars(B.scores), barMax: 3.5 },
+    cap: () => `Score = query · key. Drop each key onto the query's line: the farther along it lands, the higher the score. ${tk('river')} gets ${fmt(B.scores[2])}; bank itself only ${fmt(B.scores[3])} now.` },
+  { ch: 2, T: 3, set: { arithOp: 1, arithKey: 'scores', barKind: 'w', ...bars(B.w), barMax: 1, cam: V2.full }, code: 'softmax',
+    cap: `Two more steps. Divide by √2, since d = 2 numbers per vector (chapter 5 shows why). Then softmax: exponentiate so every score is positive, and divide by the total so the weights add up to 1.` },
+  { ch: 2, set: { arithOp: 0, projOp: 0.35 },
+    cap: () => `So bank listens ${pct(w[2])} to river, ${pct(w[3])} to itself, ${pct(w[1])} to muddy and only ${pct(w[0])} to "the". These are its <b class="cg">attention weights</b>.` },
+  { ch: 2, T: 2, set: { valOp: 1, projOp: 0, keyDim: 1, qOp: 0, cam: V2.chain }, code: 'values',
+    cap: () => `What does each token actually send? A third vector, its <b class="cv">value</b> v = W<sub>V</sub>·x. Our W<sub>V</sub> keeps the water part and shrinks the money part to ${WV[1][1]}×.` },
+  { ch: 2, dur: 6, set: {}, cap: `bank's output will be these values, each multiplied by its weight, added up.`,
+    predict: { q: "Where does bank's output, the weighted sum of the values, land?",
+      options: ["Exactly on river's value", "Between muddy's and river's values, nearer river", 'On the plain average, like before'], correct: 1,
+      explain: `The weights add up to 1, so it's a weighted average of the values. It lands inside their spread, pulled hardest toward river (${pct(w[2])}).` } },
+  { ch: 2, T: 7, set: { chainOp: 1, chainN: 4, valOp: 0.2, arithOp: 1, arithKey: 'values' },
+    cap: () => `Scale each value by its weight and lay them head to tail: ${a2(w[0])}·v<sub>the</sub>, ${a2(w[1])}·v<sub>muddy</sub>, ${a2(w[2])}·v<sub>river</sub>, ${a2(w[3])}·v<sub>bank</sub>. The chain ends at bank's output, <b class="cs">o = ${vec(B.o)}</b>.` },
+  { ch: 2, T: 3, set: { resT: 1, arithOp: 0, valOp: 0.25, chainOp: 0.35, qOp: 0, gaugeOp: 1, cam: V2.plane },
+    cap: () => `The output is added to bank's own vector (the "residual"). bank moves from ${deg(B.a0)} to ${deg(B.a1)}: it now leans clearly toward water. In this sentence, it's a riverbank.` },
+  { ch: 2, T: 3, set: { allT: 1, matT: 1, chainOp: 0, valOp: 0, gaugeOp: 0, cam: V2.full }, code: 'matrix',
+    cap: `Every token does this at the same time, each with its own query. Stack the four rows of weights and you get the <b class="cg">attention matrix</b>: row = who asks, column = who answers.` },
+
+  { ch: 3, T: 3, set: { resT: 0, allT: 0, matT: 0, valOp: 1, keyDim: 0.4, qOp: 1, projOp: 0.5, symOp: 1, cam: V2.full },
+    cap: `Rewind to bank alone: a query, four keys, a √d, a softmax, four values…` },
+  { ch: 3, T: 3, set: { eqOp: 1, morph: 1 }, code: 'full',
+    cap: `…and done for every token at once, they slide into one line. That's attention.` },
+  { ch: 3, T: 2, set: { matT: 1, projOp: 0, valOp: 0.3, qOp: 0.3 },
+    cap: `Same colours as on screen. QK<sup>T</sup> dots every <b class="cq">query</b> with every <b class="ck">key</b>: all 16 scores. Each row goes through <b class="cg">softmax</b>, and each row of weights mixes the <b class="cv">values</b>.` },
+
+  { ch: 4, T: 2, set: { eqOp: 0, symOp: 0, matT: 0, valOp: 0, qOp: 0, keyDim: 0, barKind: 'live', resT: 1, gaugeOp: 1, cam: V2.full }, code: 'scale',
+    cap: `Back to bank's weights and its move. The scores were divided by √2. Suppose instead they were 10 times bigger.`,
+    predict: { q: "Multiply bank's scores by 10. What happens to its weights?",
+      options: ['Nothing: the scores keep the same order', 'Almost all the weight goes to river', 'They spread out evenly'], correct: 1,
+      explain: 'Softmax exponentiates, so a gap between two scores becomes a ratio of e^(gap). Make the gaps 10× bigger and the top score swallows everything.' } },
+  { ch: 4, T: 3, set: { scale: SCALE0 * 10 },
+    cap: () => `River takes ${pct(HOT[2], 2)}. Softmax turns score gaps into ratios, so bigger scores mean sharper weights. bank stops mixing and simply copies river's value.` },
+  { ch: 4, T: 3, set: { scale: 0 },
+    cap: () => `Now shrink the scale to 0. Every weight becomes ${fmt(1 / TOK.length)}: the plain average from chapter 2, back again. The scale slides attention between averaging everything and copying one token.` },
+  { ch: 4, T: 2, set: { scale: SCALE0, sqrtOp: 1 },
+    cap: () => { const s = SQRT[2]; return `Why √d? Real models use d = 512 or more. Dot products of random 512-number vectors spread out by about ${s.sd.toFixed(0)}, so softmax saturates: the top weight averages ${a2(s.maxRaw)}. Dividing by √512 brings it back to ${a2(s.maxScaled)}.`; } },
+  { ch: 4, T: 2, set: { sqrtOp: 0, projOp: 1, qOp: 1, gaugeOp: 0, cam: V2.wide }, tweak: true,
+    cap: () => `Your turn. Drag the scale, or click a word to make it the one asking. bank's weights go nearly flat below c ≈ ${a2(C_FLAT)} and snap onto one word above c ≈ ${a2(C_HARD)}.` },
+
+  { ch: 5, T: 3, set: { projOp: 0, qOp: 0, resT: 0, allT: 1, matT: 1, maskT: 1, gaugeOp: 0, cam: V2.full }, code: 'mask',
+    cap: () => `GPT-style models add one rule: no peeking ahead. Scores for later words become −∞, so the upper triangle gets weight 0. bank is last, so its row is unchanged; muddy now splits ${a2(ATTM[1].w[0])} / ${a2(ATTM[1].w[1])}.` },
+  { ch: 5, T: 3, set: { bigOp: 1 },
+    cap: `Real models run this with vectors of 768 numbers or more, over thousands of tokens, in a dozen heads per layer. Here are 16 tokens with random 64-number queries and keys: same recipe, same triangle.` },
+  { ch: 5, dur: 15, T: 1.5, set: { bigOp: 0, matT: 0, panelOp: 0, planeOp: 0, arrOp: 0, tokOp: 0, refOp: 0, focusHi: 0, allT: 0, maskT: 0, recapOp: 1 },
+    cap: `That's attention.` },
+];
+
+const DEFAULTS = {
+  cam: V2.full, titleOp: 0, tokOp: 0, planeOp: 0, arrOp: 0, refOp: 0, focusHi: 0, gaugeOp: 0, meanOp: 0, collapseOp: 0,
+  panelOp: 0, barKind: 'uniform', b0: 0, b1: 0, b2: 0, b3: 0, barMax: 1, rawBad: 0, projOp: 0, qOp: 0, qT: 0, keyT: 0, keyDim: 0,
+  valOp: 0, chainOp: 0, chainN: 0, resT: 0, allT: 0, matT: 0, maskT: 0, bigOp: 0, arithOp: 0, arithKey: 'scores',
+  eqOp: 0, morph: 0, symOp: 0, sqrtOp: 0, recapOp: 0, scale: SCALE0,
+};
+const LINEAR = new Set(['chainN']);      // advance at a steady rate, like steps
+
+/* Code shown in the side panel (Python/NumPy). It computes exactly what's on screen. */
+const CODE = {
+  data: ['The running example', `import numpy as np
+tokens = ["the", "muddy", "river", "bank"]
+X = np.array([[0.4,  0.3],    # the     dims: [water, money]
+              [1.2, -0.5],    # muddy
+              [2.2,  0.1],    # river
+              [1.3,  1.3]])   # bank: ${a2(B.a0)} degrees, ambiguous`],
+  naive: ['Naive attempt 1: average everything', `avg = X.mean(axis=0)        # [${a2(MEAN[0])}, ${a2(MEAN[1])}]
+out = np.tile(avg, (4, 1))  # every token gets the SAME vector
+# "the" gets what "bank" gets; weights all 0.25`],
+  raw: ['Naive attempt 2: score by similarity', `def softmax(s):
+    e = np.exp(s - s.max())
+    return e / e.sum()
+
+s = X @ X[3]                # bank . x = [${RAWS.map(a2).join(', ')}]
+w = softmax(s / np.sqrt(2)) # [${RAWW.map(a2).join(', ')}]
+# bank mostly listens to itself`],
+  qk: ['Queries and keys', `Wq = np.array([[ 1., 0.],
+               [-1., 1.]])
+Wk = np.eye(2)              # identity, to keep it simple
+Q = X @ Wq.T                # bank's query: [${a2(B.q[0])}, ${a2(B.q[1])}]
+K = X @ Wk.T                # keys = the token vectors here
+s = K @ Q[3]                # [${B.scores.map(a2).join(', ')}]`],
+  softmax: ['Scale, then softmax', `d = 2
+s = s / np.sqrt(d)          # [${B.scaled.map(a2).join(', ')}]
+e = np.exp(s)               # [${B.ex.map(a2).join(', ')}]
+w = e / e.sum()             # [${B.w.map(a2).join(', ')}]`],
+  values: ['Values, and the weighted sum', `Wv = np.array([[1., 0. ],
+               [0., 0.6]])
+V = X @ Wv.T
+o = w @ V                   # bank's output: [${a2(B.o[0])}, ${a2(B.o[1])}]
+x_new = X[3] + o            # [${a2(B.nx[0])}, ${a2(B.nx[1])}] -> ${a2(B.a1)} degrees`],
+  matrix: ['All four tokens at once', `S = Q @ K.T / np.sqrt(d)    # 4x4: every query . every key
+A = np.apply_along_axis(softmax, 1, S)   # each row sums to 1
+X_new = X + A @ V           # every token moves at once
+# A[3] = [${B.w.map(a2).join(', ')}]`],
+  full: ['One attention head', `def attention(X, Wq, Wk, Wv):
+    Q, K, V = X @ Wq.T, X @ Wk.T, X @ Wv.T
+    S = Q @ K.T / np.sqrt(K.shape[1])
+    A = np.exp(S - S.max(1, keepdims=True))
+    A /= A.sum(1, keepdims=True)    # softmax per row
+    return A @ V`],
+  scale: ['The scale decides how sharp the weights are', `s = K @ Q[3]                # [${B.scores.map(a2).join(', ')}]
+for c in [0, 0.71, 7.07]:   # 0, 1/sqrt(2), 10/sqrt(2)
+    print(c, softmax(c * s))
+# 0    -> [${wFor(3, 0).map(a2).join(', ')}]  plain average
+# 0.71 -> [${wFor(3, SCALE0).map(a2).join(', ')}]
+# 7.07 -> [${HOT.map(a2).join(', ')}]  copies river
+
+d = 512
+q, k = np.random.randn(d), np.random.randn(4, d)
+(k @ q).std()               # ~${SQRT[2].sd.toFixed(1)}  (= sqrt(d))
+softmax(k @ q).max()        # ~${a2(SQRT[2].maxRaw)}  saturated
+softmax(k @ q / np.sqrt(d)).max()   # ~${a2(SQRT[2].maxScaled)}`],
+  mask: ['Causal mask', `S = Q @ K.T / np.sqrt(d)
+S[np.triu_indices(4, k=1)] = -np.inf   # no peeking ahead
+A = np.apply_along_axis(softmax, 1, S)
+# A[1] = [${ATTM[1].w.map(a2).join(', ')}]   muddy
+# A[3] = [${ATTM[3].w.map(a2).join(', ')}]   bank: unchanged`],
+};
+
+/* =====================================================================
+   3. [ENGINE] TIMELINE, DOM HELPERS, 2D STAGE. Shared by every explainer: edit assets/engine/*, then sync.
+   ===================================================================== */
+/* @engine:timeline */
+/* ml-explainer engine: TIMELINE MATHS. The scene is a pure function of time.
+   Needs from the topic (declared earlier): BEATS, DEFAULTS. Optional: LINEAR (Set of keys that advance linearly).
+   Edit here, then run scripts/sync-engine.mjs. */
+const plain = c => String(typeof c === 'function' ? c() : c).replace(/<[^>]+>/g, '');
+// narration: per-beat audio baked in by scripts/voice.mjs (a JSON script element with id mlx-voice). Optional.
+const VOICE = (() => { try { const v = document.getElementById('mlx-voice'); return v ? JSON.parse(v.textContent) : null; } catch { return null; } })();
+const starts = []; let TOTAL = 0;
+// dur defaults to reading time: max(T + 2.5, characters / 16 + 1.5). With narration, a beat also lasts its clip + 0.9 s.
+BEATS.forEach((b, i) => {
+  b.T = b.T ?? 1.5; b.dur = b.dur ?? Math.round(Math.max(b.T + 2.5, plain(b.cap).length / 16 + 1.5));
+  const vd = VOICE && VOICE.clips[i] && VOICE.clips[i].dur; if (vd) b.dur = Math.max(b.dur, Math.ceil((vd + 0.9) * 2) / 2);
+  starts.push(TOTAL); TOTAL += b.dur;
+});
+const ends = []; {
+  let prev = { ...DEFAULTS };
+  BEATS.forEach((b, i) => { const e = { ...prev, ...b.set }; ends.push(e); prev = e; });
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const LINEAR_KEYS = typeof LINEAR !== 'undefined' ? LINEAR : new Set();
+function beatAt(t) { let i = 0; while (i < BEATS.length - 1 && t >= starts[i + 1]) i++; return i; }
+
+// cameras are objects of numbers; 'z' (2D zoom) and 'dist' (3D distance) interpolate in log space so zooms feel even
+function lerpCam(a, b, q) {
+  const c = {};
+  for (const k in b) c[k] = (k === 'z' || k === 'dist') && a[k] > 0 && b[k] > 0 ? Math.exp(lerp(Math.log(a[k]), Math.log(b[k]), q)) : lerp(a[k] ?? b[k], b[k], q);
+  return c;
+}
+function stateAt(t) {
+  const i = beatAt(t), beat = BEATS[i], local = t - starts[i];
+  const from = i === 0 ? DEFAULTS : ends[i - 1], to = ends[i];
+  const ql = clamp(local / beat.T, 0, 1), q = ease(ql);
+  const S = { beat: i, local };
+  for (const k in to) {
+    const a = from[k], b = to[k];
+    if (k === 'cam') S.cam = lerpCam(a, b, q);
+    else if (typeof b === 'string' || typeof b === 'boolean') S[k] = b;
+    else if (k === 'pathN') S.pathN = lerp(from.pathKey === to.pathKey ? a : 0, b, ql);   // steps advance at a steady rate; a new path starts at 0
+    else if (LINEAR_KEYS.has(k)) S[k] = lerp(a, b, ql);
+    else S[k] = lerp(a, b, q);
+  }
+  return S;
+}
+/* @end:timeline */
+/* @engine:dom */
+/* ml-explainer engine: DOM + SVG helpers, tooltip, KaTeX, hero transform.
+   Edit here, then run scripts/sync-engine.mjs. */
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+const attr = (e, a) => { for (const k in a) e.setAttribute(k, a[k]); return e; };
+function setOp(el, v) { el.style.opacity = v; el.classList.toggle('hidden', v < 0.01); }
+const tex = (src, opt = {}) => window.katex ? katex.renderToString(src, { throwOnError: false, ...opt }) : src;
+const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+const tooltip = $('tooltip');
+function showTip(html, x, y) {
+  tooltip.innerHTML = html; tooltip.style.opacity = 1;
+  tooltip.style.left = Math.max(8, Math.min(x + 14, innerWidth - tooltip.offsetWidth - 8)) + 'px';
+  tooltip.style.top = Math.min(y + 14, innerHeight - tooltip.offsetHeight - 8) + 'px';
+}
+function hideTip() { tooltip.style.opacity = 0; }
+
+/* a panel can fly to the centre of the screen and back (h: 0 → 1) */
+function heroTransform(el, h) {
+  if (h < 0.001) { el.style.transform = ''; return; }
+  const W = innerWidth, Hh = innerHeight, w = el.offsetWidth, hh = el.offsetHeight, r = el.getBoundingClientRect();
+  const cur = new DOMMatrixReadOnly(getComputedStyle(el).transform === 'none' ? undefined : getComputedStyle(el).transform);
+  const left = r.left - cur.e, top = r.top - cur.f;   // untransformed position
+  const s = Math.min(2.3, (W * 0.72) / w, (Hh * 0.52) / hh);
+  const dx = W / 2 - s * w / 2 - left, dy = Hh * 0.40 - s * hh / 2 - top;
+  const e = ease(h); el.style.transform = `translate(${dx * e}px, ${dy * e}px) scale(${1 + (s - 1) * e})`;
+}
+/* @end:dom */
+/* @engine:stage2d */
+/* ml-explainer engine: 2D STAGE (SVG). viewBox camera with scroll/pinch zoom and drag pan, hand-off back to the
+   script on reset, hover tooltips on any SVG element, label projection, portrait detection.
+   Needs: <svg id="stage"> containing <g id="world">. Cameras are { cx, cy, z } (centre + zoom; z = 1 shows the whole stage).
+   Optional topic config, declared before this block: STAGE = { w, h, portraitW, portraitTop, zoom: [min, max] }.
+   Optional topic hook (function declaration): onStageClick(target, event) for clicks that were not drags.
+   Edit here, then run scripts/sync-engine.mjs. */
+const STAGE_CFG = { w: 1600, h: 900, portraitW: 910, portraitTop: 410, zoom: [0.45, 5], ...(typeof STAGE !== 'undefined' ? STAGE : {}) };
+const stage = $('stage'), world = $('world');
+const SPACES = { w: world };            // label/pick coordinate spaces; the topic can add more (e.g. SPACES.p = panelGroup)
+let portrait = false;
+let userCam = null, camBlend = null, curCam = { cx: STAGE_CFG.w / 2, cy: STAGE_CFG.h / 2, z: 1 };
+
+/* hover: tipOn(el, () => html) makes any SVG element show exact values */
+const tips = new WeakMap();
+const tipOn = (el, fn) => { tips.set(el, fn); el.style.cursor = 'help'; return el; };
+
+/* an arrow = line + head, set in stage coordinates */
+function mkArrow(parent, color, width = 3.2, head = 14) {
+  const g = svgEl('g', {}, parent);
+  const line = svgEl('line', { stroke: color, 'stroke-width': width, 'stroke-linecap': 'round' }, g);
+  const hd = svgEl('polygon', { fill: color }, g);
+  return { g, line, hd,
+    set(x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+      if (L < 0.5) { g.style.display = 'none'; return; } g.style.display = '';
+      const ux = dx / L, uy = dy / L, h = Math.min(head, L * 0.45), bx = x2 - ux * h, by = y2 - uy * h;
+      attr(line, { x1, y1, x2: bx + ux * 1, y2: by + uy * 1 });
+      attr(hd, { points: `${x2},${y2} ${bx - uy * h * 0.5},${by + ux * h * 0.5} ${bx + uy * h * 0.5},${by - ux * h * 0.5}` });
+    },
+    color(c) { line.setAttribute('stroke', c); hd.setAttribute('fill', c); },
+    op(v) { setOp(g, v); } };
+}
+
+/* camera */
+function viewBoxFor(c) {
+  if (portrait) { const w = STAGE_CFG.portraitW / c.z, h = w * innerHeight / innerWidth; return [c.cx - w / 2, c.cy - STAGE_CFG.portraitTop / c.z, w, h]; }
+  const w = STAGE_CFG.w / c.z, h = STAGE_CFG.h / c.z; return [c.cx - w / 2, c.cy - h / 2, w, h];
+}
+function grabCam() { if (!userCam) { userCam = { ...curCam }; camBlend = null; $('viewbtn').classList.add('on'); const h = $('hint'); if (h) h.style.opacity = 0; } }
+function resetView() { if (!userCam) return; camBlend = REDUCED ? null : { from: { ...userCam }, t0: performance.now() }; userCam = null; $('viewbtn').classList.remove('on'); }
+function stageXY(e) { const p = stage.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(world.getScreenCTM().inverse()); }
+function applyCam(scripted) {
+  let c = userCam || scripted || curCam;
+  if (!userCam && camBlend) {
+    const k = ease(clamp((performance.now() - camBlend.t0) / 900, 0, 1)), f = camBlend.from;
+    c = { cx: lerp(f.cx, c.cx, k), cy: lerp(f.cy, c.cy, k), z: Math.exp(lerp(Math.log(f.z), Math.log(c.z), k)) };
+    if (k >= 1) camBlend = null;
+  }
+  curCam = { ...c };
+  stage.setAttribute('viewBox', viewBoxFor(c).map(v => v.toFixed(2)).join(' '));
+}
+stage.addEventListener('wheel', e => {
+  e.preventDefault(); grabCam();
+  const before = stageXY(e);
+  userCam.z = clamp(userCam.z * Math.exp(-e.deltaY * 0.0015), STAGE_CFG.zoom[0], STAGE_CFG.zoom[1]);
+  applyCam(); const after = stageXY(e);
+  userCam.cx += before.x - after.x; userCam.cy += before.y - after.y;
+}, { passive: false });
+let drag = null;
+const pointers = new Map();
+stage.addEventListener('pointerdown', e => { pointers.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY, moved: false, d0: null }; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => {
+  if (drag && e.buttons) {
+    const prev = pointers.get(e.pointerId); pointers.set(e.pointerId, e);
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true;
+    if (!drag.moved || !prev) return;
+    grabCam(); hideTip(); stage.classList.add('drag');
+    if (pointers.size === 2) {   // pinch
+      const [a, b] = [...pointers.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (drag.d0) userCam.z = clamp(userCam.z * d / drag.d0, STAGE_CFG.zoom[0], STAGE_CFG.zoom[1]); drag.d0 = d; return;
+    }
+    const m = world.getScreenCTM(); userCam.cx -= (e.clientX - prev.clientX) / m.a; userCam.cy -= (e.clientY - prev.clientY) / m.d;
+    return;
+  }
+  const fn = tips.get(e.target) || tips.get(e.target.parentNode);
+  if (fn && +getComputedStyle(e.target).opacity > 0 && !e.target.closest('.hidden')) showTip(fn(), e.clientX, e.clientY); else hideTip();
+});
+stage.addEventListener('pointerup', e => {
+  pointers.delete(e.pointerId); stage.classList.remove('drag');
+  if (drag && !drag.moved && typeof onStageClick === 'function') onStageClick(e.target, e);
+  drag = null;
+});
+stage.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); drag = null; stage.classList.remove('drag'); });
+stage.addEventListener('pointerleave', hideTip);
+
+/* labels: posFn returns [x, y, space] in stage coordinates of SPACES[space] (default 'w' = world) */
+const ptS = stage.createSVGPoint();
+function labelScreen(p) {
+  ptS.x = p[0]; ptS.y = p[1]; const m = (SPACES[p[2] || 'w'] || world).getScreenCTM();
+  return m ? ptS.matrixTransform(m) : null;
+}
+
+function stageResize() { portrait = innerWidth / innerHeight < 1.05; }
+function stageRender() {}
+/* @end:stage2d */
+
+/* =====================================================================
+   4. [TOPIC] THE STAGE OBJECTS (toolkit: svgEl, attr, setOp, mkArrow, tipOn)
+   ===================================================================== */
+const gPlane = $('plane'), gStrip = $('strip'), gPanel = $('panelG');
+SPACES.p = gPanel;                     // labels can anchor to weights-panel coordinates with [x, y, 'p']
+const COL = { tok: '#ffffff', q: '#9A72AC', k: '#5CD0B3', v: '#E07A5F', w: '#F4D345', o: '#FF9F43', bad: '#FC6255', dim: '#8b95a3' };
+const mixHex = (a, b, t) => { const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
+  return '#' + pa.map((v, i) => Math.round(lerp(v, pb[i], t)).toString(16).padStart(2, '0')).join(''); };
+const arrowV = (a, x, y, x2, y2) => { const [sx, sy] = P(x, y), [ex, ey] = P(x2, y2); a.set(sx, sy, ex, ey); };
+
+/* ---------- [TOPIC] plane: grid, axes, landmarks ---------- */
+const gGrid = svgEl('g', {}, gPlane);
+for (let x = -0.5; x <= 4.51; x += 0.5) { const [a, b] = P(x, -1), [c, d] = P(x, 2); svgEl('line', { x1: a, y1: b, x2: c, y2: d, stroke: x === 0 ? '#3a424d' : '#1a1f26', 'stroke-width': 1.2 }, gGrid); }
+for (let y = -1; y <= 2.01; y += 0.5) { const [a, b] = P(-0.5, y), [c, d] = P(4.5, y); svgEl('line', { x1: a, y1: b, x2: c, y2: d, stroke: y === 0 ? '#3a424d' : '#1a1f26', 'stroke-width': 1.2 }, gGrid); }
+for (const x of [1, 2, 3, 4]) { const [a, b] = P(x, 0); svgEl('text', { x: a, y: b + 22, fill: '#5b6470', 'font-size': 15, 'text-anchor': 'middle' }, gGrid).textContent = x; }
+for (const y of [-1, 1, 2]) { const [a, b] = P(0, y); svgEl('text', { x: a - 12, y: b + 5, fill: '#5b6470', 'font-size': 15, 'text-anchor': 'end' }, gGrid).textContent = String(y).replace('-', '−'); }
+{ const [a, b] = P(4.5, 0); svgEl('text', { x: a + 10, y: b + 6, fill: '#a7b0bc', 'font-size': 20, 'font-weight': 600 }, gGrid).textContent = 'water →'; }
+{ const [a, b] = P(0, 2); svgEl('text', { x: a, y: b - 14, fill: '#a7b0bc', 'font-size': 20, 'font-weight': 600, 'text-anchor': 'middle' }, gGrid).textContent = 'money ↑'; }
+const gRef = svgEl('g', {}, gPlane);
+for (const [txt, x, y] of [['shore', 3.4, 0.35], ['stream', 3.75, -0.3], ['cash', -0.35, 1.75], ['loan', 0.35, 1.9]]) {
+  const [a, b] = P(x, y); svgEl('circle', { cx: a, cy: b, r: 4, fill: '#5b6470' }, gRef);
+  svgEl('text', { x: a + 9, y: b + 5, fill: '#6b7480', 'font-size': 17, 'font-style': 'italic' }, gRef).textContent = txt;
+}
+// angle gauge for the token being followed
+const gGauge = svgEl('g', {}, gPlane);
+const gaugeBase = svgEl('path', { fill: 'none', stroke: '#2e353f', 'stroke-width': 2, 'stroke-dasharray': '4 5' }, gGauge);
+const gaugeArc = svgEl('path', { fill: 'rgba(255,255,255,.07)', stroke: '#e6e8eb', 'stroke-width': 2 }, gGauge);
+const gaugeTxt = svgEl('text', { fill: '#e6e8eb', 'font-size': 19, 'font-weight': 600, class: 'mono' }, gGauge);
+tipOn(gaugeArc, () => { const f = FOCUS; return `${TOK[f.i]} points at ${deg(angle(f.pos))}<br>0° = pure water · 90° = pure money`; });
+
+/* naive attempt 1: the average, and every token's output collapsing onto it */
+const gMean = svgEl('g', {}, gPlane);
+const meanLines = X.map(() => svgEl('line', { stroke: COL.bad, 'stroke-width': 1.6, 'stroke-dasharray': '5 5', opacity: 0.8 }, gMean));
+const meanDot = svgEl('circle', { r: 9, fill: COL.bad }, gMean);
+const meanTxt = svgEl('text', { fill: COL.bad, 'font-size': 17, 'font-weight': 600 }, gMean);
+tipOn(meanDot, () => `plain average = ${vec(MEAN, 3)}<br>(each token weighted 0.25)`);
+const gCollapse = svgEl('g', {}, gPlane);
+const collapseArrows = X.map(() => mkArrow(gCollapse, COL.bad, 2.4, 12));
+const collapseTxt = svgEl('text', { fill: COL.bad, 'font-size': 17 }, gCollapse);
+
+/* projections of keys onto the query direction (the dot product, as a picture) */
+const gProj = svgEl('g', {}, gPlane);
+const projLine = svgEl('line', { stroke: '#e6e8eb', 'stroke-width': 1.4, 'stroke-dasharray': '2 6', opacity: 0.7 }, gProj);
+const projDrops = X.map(() => svgEl('line', { stroke: '#8b95a3', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, gProj));
+const projFeet = X.map(() => svgEl('circle', { r: 5, fill: '#e6e8eb' }, gProj));
+const projTxt = X.map((_, j) => tipOn(svgEl('text', { fill: '#e6e8eb', 'font-size': 16, 'text-anchor': 'middle', class: 'mono' }, gProj),
+  () => { const f = FOCUS; return `${f.label} · ${TOK[j]} = ${fmt(f.scores[j], 3)}`; }));
+
+/* values, the weighted chain, the output, and the residual move */
+const valArrows = X.map(() => mkArrow(gPlane, COL.v, 3, 13));
+const valTxt = X.map((_, j) => tipOn(svgEl('text', { fill: COL.v, 'font-size': 15 }, gPlane), () => `v<sub>${TOK[j]}</sub> = W<sub>V</sub>·x = ${vec(V[j], 3)}`));
+const chainArrows = X.map(() => mkArrow(gPlane, COL.v, 4, 12));
+const chainTxt = X.map(() => svgEl('text', { fill: COL.v, 'font-size': 14, class: 'mono' }, gPlane));
+chainArrows.forEach((a, j) => tipOn(a.line, () => `${a2(FOCUS.w[j])} × v<sub>${TOK[j]}</sub> = ${vec(V[j].map(c => c * FOCUS.w[j]), 3)}`));
+const outArrow = mkArrow(gPlane, COL.o, 4, 15);
+tipOn(outArrow.line, () => `o = Σ w·v = ${vec(FOCUS.o, 3)}`);
+
+/* token arrows from the origin (they become keys), and token dots + names */
+const tokArrows = X.map(() => mkArrow(gPlane, '#c9ced6', 2.6, 13));
+const resArrows = X.map(() => mkArrow(gPlane, COL.o, 3.4, 14));
+const qArrow = mkArrow(gPlane, COL.q, 5, 17);
+const qTxt = svgEl('text', { fill: COL.q, 'font-size': 20, 'font-weight': 600 }, gPlane);
+tipOn(qArrow.line, () => `query of ${TOK[FOCUS.i]} = W<sub>Q</sub>·x = ${vec(Q[FOCUS.i], 3)}`);
+const ghosts = X.map(() => svgEl('circle', { r: 6, fill: 'none', stroke: '#8b95a3', 'stroke-width': 1.6, 'stroke-dasharray': '3 3' }, gPlane));
+const focusRing = svgEl('circle', { r: 15, fill: 'none', stroke: '#fff', 'stroke-width': 2 }, gPlane);
+const tokDots = X.map((_, i) => svgEl('circle', { r: 8, fill: '#0b0d10', stroke: '#fff', 'stroke-width': 3, 'data-tok': i }, gPlane));
+const tokTxt = X.map((_, i) => svgEl('text', { fill: '#fff', 'font-size': 20, 'font-weight': 600, 'data-tok': i }, gPlane));
+const TXT_OFF = [[12, 26, 'start'], [14, 24, 'start'], [10, -16, 'start'], [-14, -14, 'end']];
+tokDots.forEach((d, i) => tipOn(d, () => `<b>${TOK[i]}</b><br>x = ${vec(FOCUS.posOf(i), 3)}<br><span class="cq">q = ${vec(Q[i], 3)}</span><br><span class="ck">k = ${vec(K[i], 3)}</span><br><span class="cv">v = ${vec(V[i], 3)}</span>`));
+
+/* the sentence strip */
+const STRIP_X = [760, 900, 1040, 1180], STRIP_Y = 58;
+const chips = TOK.map((t, i) => {
+  const g = svgEl('g', { 'data-tok': i, style: 'cursor:pointer' }, gStrip);
+  const r = svgEl('rect', { x: STRIP_X[i] - 60, y: STRIP_Y - 24, width: 120, height: 48, rx: 10, fill: 'rgba(255,255,255,.05)', stroke: '#3a424d', 'stroke-width': 1.5, 'data-tok': i }, g);
+  svgEl('text', { x: STRIP_X[i], y: STRIP_Y + 7, fill: '#fff', 'font-size': 21, 'font-weight': 600, 'text-anchor': 'middle', 'data-tok': i }, g).textContent = t;
+  return { g, r };
+});
+
+/* ---------- [TOPIC] the weights panel: bars → matrix → big heatmap ---------- */
+const panelTitle = svgEl('text', { x: PX, y: PY, fill: '#a7b0bc', 'font-size': 18, 'font-weight': 600 }, gPanel);
+const BAR_X = PX + 100, BAR_W = 300, BAR_H = 38, ROW = 74, CELL = 80, CG = 84, MX = PX + 100, MY = PY + 50;
+const barLab = TOK.map((t, j) => svgEl('text', { x: PX + 88, y: MY + j * ROW + 26, fill: '#fff', 'font-size': 19, 'font-weight': 600, 'text-anchor': 'end' }, gPanel));
+barLab.forEach((e, j) => e.textContent = TOK[j]);
+const barTrack = TOK.map((_, j) => svgEl('rect', { x: BAR_X, y: MY + j * ROW, width: BAR_W, height: BAR_H, rx: 5, fill: 'rgba(255,255,255,.04)' }, gPanel));
+const matLabR = TOK.map((t, i) => svgEl('text', { x: MX - 12, y: MY + i * CG + CELL / 2 + 6, fill: '#fff', 'font-size': 17, 'font-weight': 600, 'text-anchor': 'end' }, gPanel));
+const matLabC = TOK.map((t, j) => svgEl('text', { x: MX + j * CG + CELL / 2, y: MY - 12, fill: '#fff', 'font-size': 17, 'font-weight': 600, 'text-anchor': 'middle' }, gPanel));
+matLabR.forEach((e, i) => e.textContent = TOK[i]); matLabC.forEach((e, j) => e.textContent = TOK[j]);
+const matAxis = svgEl('text', { x: MX + 2 * CG, y: MY + 4 * CG + 22, fill: '#8b95a3', 'font-size': 15, 'text-anchor': 'middle' }, gPanel);
+matAxis.textContent = 'row = who asks · column = who answers · each row sums to 1';
+const cells = [];
+for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+  const r = svgEl('rect', { rx: 6, fill: COL.w }, gPanel);
+  const tx = svgEl('text', { 'font-size': 18, 'text-anchor': 'middle', class: 'mono' }, gPanel);
+  cells.push({ i, j, r, tx });
+  tipOn(r, () => { const v = cellVal(i, j); return `${TOK[i]} → ${TOK[j]}<br><span class="cg">weight ${fmt(v, 3)}</span>${MASKED(i, j) && S_now.maskT > 0.5 ? '<br>masked: score set to −∞' : ''}`; });
+}
+const MASKED = (i, j) => j > i;
+const barTxt = TOK.map((_, j) => svgEl('text', { 'font-size': 18, class: 'mono', fill: '#e6e8eb' }, gPanel));
+// zoom out: 16 × 16 heatmap
+const gBig = svgEl('g', {}, gPanel); const BC = 23;
+for (let i = 0; i < BIGN; i++) for (let j = 0; j < BIGN; j++) {
+  const v = BIG[i][j]; const r = svgEl('rect', { x: PX + 70 + j * BC, y: PY + 30 + i * BC, width: BC - 2, height: BC - 2, rx: 2,
+    fill: j > i ? '#161a20' : COL.w, 'fill-opacity': j > i ? 1 : 0.06 + 0.94 * Math.sqrt(v) }, gBig);
+  tipOn(r, () => `token ${i + 1} → token ${j + 1}<br>${j > i ? 'masked (future)' : `<span class="cg">weight ${fmt(v, 3)}</span>`}`);
+}
+svgEl('text', { x: PX + 70, y: PY + 30 + BIGN * BC + 24, fill: '#8b95a3', 'font-size': 15 }, gBig).textContent = '16 tokens · random q, k with d = 64 · causal';
+
+/* =====================================================================
+   5. LABELS anchored to stage points, and the morph into the equation.
+      [ENGINE] addLabel/morphLab/updateLabels; [TOPIC] the label declarations
+   ===================================================================== */
+/* @engine:labels */
+/* ml-explainer engine: LABELS anchored to stage points, and the morph into the equation.
+   Needs from the stage block: labelScreen(pos) → { x, y } in screen px, or null when off-screen/behind the camera.
+   addLabel(html, cls, posFn(S), opFn(S), { target: 'eq-id' }) — a label with a target flies into that DOM element as S.morph goes 0 → 1.
+   Edit here, then run scripts/sync-engine.mjs. */
+const labelsEl = $('labels');
+const labels = [];
+function addLabel(html, cls, pos, op, extra = {}) {
+  const el = document.createElement('div'); el.className = 'lab ' + (cls || ''); el.innerHTML = html; labelsEl.appendChild(el);
+  const L = { el, pos, op, ...extra }; labels.push(L); return L;
+}
+// a label that takes part in the morph: KaTeX symbol in its colour, optional value underneath (fades during flight)
+const morphLab = (src, color, val, pos, target, op) =>
+  addLabel(`<span style="color:${color}">${tex(src)}</span>${val ? `<small style="color:${color}">${val}</small>` : ''}`, 'big', pos, op, { target });
+let morphTerms = [];   // set by the topic: the equation elements (\htmlId) that appear when the morph lands
+function updateLabels(S) {
+  const m = ease(clamp(S.morph ?? 0, 0, 1));
+  for (const L of labels) {
+    let op = clamp(L.op(S), 0, 1);
+    if (L.target && m >= 0.995) op = 0;                       // the equation term has taken over
+    if (op < 0.01) { L.el.style.opacity = 0; continue; }
+    const p = labelScreen(L.pos(S));
+    if (!p) { L.el.style.opacity = 0; continue; }
+    let sx = p.x, sy = p.y;
+    if (L.target && m > 0) {
+      const el = document.getElementById(L.target);
+      if (el) { const r = el.getBoundingClientRect(); sx = lerp(sx, r.left + r.width / 2, m); sy = lerp(sy, r.top + r.height / 2, m); }
+      const sm = L.el.querySelector('small'); if (sm) sm.style.opacity = 1 - m;
+    }
+    L.el.style.opacity = op;
+    L.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%,-50%)`;
+  }
+  morphTerms.forEach(e => e.style.opacity = m >= 0.995 ? 1 : 0);
+}
+/* @end:labels */
+const K_ = tex;
+// pos returns [x, y, space]: space 'w' = plane/world coordinates, 'p' = weights-panel coordinates
+morphLab('Q', 'var(--q)', '', () => { const [x, y] = P(B.q[0], B.q[1]); return [x - 75, y - 30, 'w']; }, 'eq-q', S => S.symOp);
+morphLab('K^{\\top}', 'var(--k)', '', () => { const [x, y] = P(X[3][0], X[3][1]); return [x + 34, y - 6, 'w']; }, 'eq-k', S => S.symOp);
+morphLab('\\sqrt{d}', '#e6e8eb', '', () => [PX + 360, PY - 6, 'p'], 'eq-d', S => S.symOp);
+morphLab('\\text{softmax}', 'var(--grad)', '', () => [BAR_X + 150, MY + 4 * ROW + 6, 'p'], 'eq-sm', S => S.symOp);
+morphLab('V', 'var(--v)', '', () => { const [x, y] = P(V[1][0], V[1][1]); return [x + 26, y + 26, 'w']; }, 'eq-v', S => S.symOp);
+
+/* =====================================================================
+   6. [TOPIC] OVERLAYS: card contents
+   ===================================================================== */
+const cq = s => `\\textcolor{#9A72AC}{${s}}`, ck = s => `\\textcolor{#5CD0B3}{${s}}`, cv = s => `\\textcolor{#E07A5F}{${s}}`, cw = s => `\\textcolor{#F4D345}{${s}}`, co = s => `\\textcolor{#FF9F43}{${s}}`;
+const tv = (a, d = 2) => `(${a.map(v => v.toFixed(d)).join(',\\,')})`;
+const ARITH = {
+  scores: ['bank\'s weights, step by step', [
+    String.raw`${cq('q')} = W_Q\,x_{\text{bank}} = ${cq(tv(B.q))}`,
+    String.raw`${cq('q')}\cdot ${ck('k_j')} = (${B.scores.map(v => v.toFixed(2)).join(',\\,')})`,
+    String.raw`\div\sqrt{2} \;\to\; (${B.scaled.map(v => v.toFixed(2)).join(',\\,')})`,
+    String.raw`e^{(\cdot)} \;\to\; (${B.ex.map(v => v.toFixed(2)).join(',\\,')}),\ \ \textstyle\sum = ${B.ex.reduce((a, b) => a + b).toFixed(2)}`,
+    String.raw`\div ${B.ex.reduce((a, b) => a + b).toFixed(2)} \;\to\; ${cw(tv(B.w))}`]],
+  values: ['bank\'s output, step by step', [
+    String.raw`${co('o')} = ${B.w.map((wj, j) => `${cw(wj.toFixed(2))}\,${cv(tv(V[j]))}`).slice(0, 2).join(' + ')}`,
+    String.raw`\quad + ${B.w.map((wj, j) => `${cw(wj.toFixed(2))}\,${cv(tv(V[j]))}`).slice(2).join(' + ')}`,
+    String.raw`\phantom{o} = ${co(tv(B.o))}`,
+    String.raw`x_{\text{bank}} + ${co('o')} = ${tv(X[3])} + ${co(tv(B.o))} = ${tv(B.nx)}`,
+    String.raw`\text{angle: } ${B.a0.toFixed(1)}^\circ \to ${B.a1.toFixed(1)}^\circ`]],
+};
+let arithShown = '';
+function renderArith(key) {
+  if (arithShown === key) return; arithShown = key;
+  $('arithh').textContent = ARITH[key][0];
+  $('arithbody').innerHTML = ARITH[key][1].map(s => `<div class="row">${K_(s)}</div>`).join('');
+}
+$('eqbody').innerHTML = K_(String.raw`\text{Attention}(Q,K,V) = \htmlId{eq-sm}{${cw('\\text{softmax}')}}\!\left(\frac{\htmlId{eq-q}{${cq('Q')}}\,\htmlId{eq-k}{${ck('K^{\\top}')}}}{\htmlId{eq-d}{\sqrt{d}}}\right)\htmlId{eq-v}{${cv('V')}}`,
+  { displayMode: true, trust: true, strict: false });
+morphTerms = ['eq-q', 'eq-k', 'eq-d', 'eq-sm', 'eq-v'].map(id => document.getElementById(id)).filter(Boolean);
+$('sqrtbody').innerHTML = `<div class="row">${K_(String.raw`\operatorname{std}(q\cdot k) = \sqrt{d}\ \text{ for random } q,k \text{ with unit-variance entries}`)}</div>
+  <table><tr><td style="color:var(--dim)">d</td><td class="n" style="color:var(--dim)">spread of q·k</td><td class="n" style="color:var(--dim)">top weight, raw</td><td class="n" style="color:var(--dim)">÷√d</td></tr>
+  ${SQRT.map(s => `<tr><td>${s.d}</td><td class="n">${s.sd.toFixed(1)}</td><td class="n ${s.maxRaw > 0.9 ? 'cl' : ''}">${a2(s.maxRaw)}</td><td class="n cg">${a2(s.maxScaled)}</td></tr>`).join('')}</table>
+  <div style="color:var(--dim);font-size:12px;margin-top:6px">4 keys per query, averaged over 600 random draws (computed on this page)</div>`;
+$('recapol').innerHTML = [
+  `Every token makes a <b class="cq">query</b> (what it looks for), a <b class="ck">key</b> (what it offers) and a <b class="cv">value</b> (what it sends).`,
+  `Scores are query · key, divided by √d. Softmax turns each token's scores into <b class="cg">weights</b> that add up to 1.`,
+  `Each token's <b class="cs">output</b> is the weighted sum of the values, added back to its own vector. Here bank turned from ${deg(B.a0)} to ${deg(B.a1)}, toward river.`,
+].map(s => `<li>${s}</li>`).join('');
+
+/* =====================================================================
+   7. [ENGINE] PLAYER: timeline, chapter map, keys, predict, captions, code panel
+   ===================================================================== */
+/* @engine:player */
+/* ml-explainer engine: PLAYER. Timeline state, chapter map, transport + keys, pause-and-predict, captions, code panel.
+   Needs from the topic: BEATS, CHAPTERS, CODE. Optional (function declaration): rerunUser() for the tweak beat.
+   Edit here, then run scripts/sync-engine.mjs. */
+let t = 0, playing = false, speed = 1, lastBeat = -1, S_now = null;
+const answered = new Map();      // beat index → chosen option
+let userAnimStart = performance.now();   // the tweak beat's own clock (the viewer's run animates while paused)
+
+// chapter map: one segment per chapter sized by duration, a tick per beat; click or drag to scrub
+const segs = $('segs'); const chDur = CHAPTERS.map(() => 0), chStart = CHAPTERS.map(() => Infinity);
+BEATS.forEach((b, i) => { chDur[b.ch] += b.dur; chStart[b.ch] = Math.min(chStart[b.ch], starts[i]); });
+const segEls = CHAPTERS.map((name, c) => {
+  const s = document.createElement('div'); s.className = 'seg'; s.style.flex = chDur[c];
+  s.innerHTML = `<i></i><span>${name}</span>`;
+  BEATS.forEach((b, i) => { if (b.ch === c && starts[i] > chStart[c]) { const tk = document.createElement('div'); tk.className = 'tick'; tk.style.left = ((starts[i] - chStart[c]) / chDur[c] * 100) + '%'; s.appendChild(tk); } });
+  segs.appendChild(s); return s;
+});
+function timeFromX(clientX) {
+  for (let c = 0; c < segEls.length; c++) {
+    const r = segEls[c].getBoundingClientRect();
+    if (clientX <= r.right + 2 || c === segEls.length - 1) return clamp(chStart[c] + clamp((clientX - r.left) / r.width, 0, 1) * chDur[c], 0, TOTAL - 0.01);
+  }
+}
+let scrubbing = false;
+$('track').addEventListener('pointerdown', e => { scrubbing = true; $('track').setPointerCapture(e.pointerId); seek(timeFromX(e.clientX)); });
+$('track').addEventListener('pointermove', e => { if (scrubbing) seek(timeFromX(e.clientX)); });
+$('track').addEventListener('pointerup', () => scrubbing = false);
+$('track').addEventListener('keydown', e => { if (e.key === 'Home') seek(0); else if (e.key === 'End') seek(TOTAL); });
+
+function seek(nt) { t = clamp(nt, 0, TOTAL - 0.01); holdVoice = false; }
+function setPlaying(p) {
+  playing = p; if (p) { holdVoice = false; const vs = $('voicestart'); if (vs) vs.classList.remove('show'); }
+  $('playicon').innerHTML = p ? '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>';
+  $('play').setAttribute('aria-label', p ? 'Pause' : 'Play');
+}
+function gotoBeat(i) { i = clamp(i, 0, BEATS.length - 1); seek(starts[i] + 0.001); }
+$('play').onclick = () => { if (t >= TOTAL - 0.05) seek(0); setPlaying(!playing); };
+$('next').onclick = () => gotoBeat(beatAt(t) + 1);
+$('prev').onclick = () => { const i = beatAt(t); gotoBeat(t - starts[i] > 1.5 ? i : i - 1); };
+$('speed').onchange = e => speed = +e.target.value;
+$('codebtn').onclick = () => { $('code').classList.toggle('open'); $('codebtn').classList.toggle('on'); };
+$('viewbtn').onclick = () => resetView();
+// transcript on/off: remembered per viewer (storage can be blocked: then it just resets on reload)
+const store = { get(k) { try { return localStorage.getItem('mlx.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('mlx.' + k, v); } catch {} } };
+function setCaptions(on) {
+  document.body.classList.toggle('nocap', !on); const b = $('capbtn');
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = on ? 'Hide transcript (T)' : 'Show transcript (T)';
+  store.set('captions', on ? '1' : '0');
+}
+$('capbtn').onclick = () => setCaptions(document.body.classList.contains('nocap'));
+setCaptions(store.get('captions') !== '0');
+
+// narration: one <audio> follows the timeline (seek, pause, speed). At a predict/tweak pause the sentence is allowed to finish.
+let holdVoice = false, voiceOn = !!VOICE && store.get('voice') !== '0', voiceStarting = false, voiceTried = false;
+const audio = new Audio(); audio.preload = 'auto';
+let audioBeat = -1;
+$('voicebtn').style.display = VOICE ? '' : 'none';
+function setVoice(on) {
+  voiceOn = on && !!VOICE; const b = $('voicebtn');
+  b.classList.toggle('on', voiceOn); b.setAttribute('aria-pressed', voiceOn); b.title = voiceOn ? 'Mute narration (V)' : 'Turn on narration (V)';
+  $('voiceicon').innerHTML = voiceOn ? '<path d="M2 6h3l4-3v10l-4-3H2zM11 5.2a4 4 0 0 1 0 5.6l-.9-.9a2.7 2.7 0 0 0 0-3.8zM12.8 3.4a6.5 6.5 0 0 1 0 9.2l-.9-.9a5.2 5.2 0 0 0 0-7.4z"/>'
+                                    : '<path d="M2 6h3l4-3v10l-4-3H2zM10.6 6.1l.9-.9L13 6.7l1.5-1.5.9.9L13.9 7.6l1.5 1.5-.9.9L13 8.5 11.5 10l-.9-.9 1.5-1.5z"/>';
+  if (VOICE) store.set('voice', voiceOn ? '1' : '0');
+  if (!voiceOn) audio.pause();
+}
+$('voicebtn').onclick = () => setVoice(!voiceOn);
+setVoice(voiceOn);
+$('voicestart').onclick = () => setPlaying(true);
+// test once at load whether this browser lets sound start before a click; if not, wait at the start with a big play button
+if (VOICE && voiceOn && !REDUCED) {
+  const probe = new Audio(VOICE.clips.find(Boolean).src); probe.volume = 0;
+  probe.play().then(() => { probe.pause(); voiceTried = true; }).catch(e => {
+    if (e.name !== 'NotAllowedError') return; voiceTried = true; seek(0); setPlaying(false); $('voicestart').classList.add('show'); });
+}
+function voiceTick(S) {
+  const clip = VOICE && VOICE.clips[S.beat];
+  if (!voiceOn || !clip) { if (!audio.paused) audio.pause(); return; }
+  if (audioBeat !== S.beat) { audio.pause(); audio.src = clip.src; audioBeat = S.beat; voiceStarting = false; }
+  if (playing) {
+    audio.playbackRate = speed;
+    if (S.local >= clip.dur - 0.05) return;
+    if (audio.paused) {
+      if (voiceStarting) return; voiceStarting = true;
+      const go = () => { try { audio.currentTime = S_now ? S_now.local : S.local; } catch {}
+        audio.play().then(() => { voiceStarting = false; voiceTried = true; }).catch(e => {
+          voiceStarting = false;
+          // the browser blocks sound until the viewer interacts: the first time, wait at the start with a big play button
+          if (e.name === 'NotAllowedError' && !voiceTried) { voiceTried = true; setPlaying(false); $('voicestart').classList.add('show'); }
+        }); };
+      audio.readyState >= 1 ? go() : audio.addEventListener('loadedmetadata', go, { once: true });
+    } else if (Math.abs(audio.currentTime - S.local) > 0.35 * Math.max(1, speed)) audio.currentTime = S.local;
+  } else if (!holdVoice && !audio.paused) audio.pause();
+}
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+  else if (e.code === 'ArrowRight') $('next').click();
+  else if (e.code === 'ArrowLeft') $('prev').click();
+  else if (e.key === 'c' || e.key === 'C') $('codebtn').click();
+  else if (e.key === 'r' || e.key === 'R') resetView();
+  else if (e.key === 't' || e.key === 'T') $('capbtn').click();
+  else if (e.key === 'v' || e.key === 'V') $('voicebtn').click();
+});
+if ($('tnext')) $('tnext').onclick = () => { gotoBeat(beatAt(t) + 1); setPlaying(true); };
+
+// pause-and-predict: the beat with `predict` asks; the next beat answers
+function renderPredict(i) {
+  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i);
+  el.innerHTML = `<div class="q">${p.q}</div><div class="opts">${p.options.map((o, j) =>
+    `<button class="opt ${ans !== undefined ? (j === p.correct ? 'right' : (j === ans ? 'wrong' : '')) : ''}" data-j="${j}" ${ans !== undefined ? 'disabled' : ''}>${o}</button>`).join('')}</div>
+    <div class="fb">${ans !== undefined ? (ans === p.correct ? '✓ ' : 'Not quite. ') + p.explain : 'Pick one. The video waits for you.'}</div>
+    ${ans !== undefined ? '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>' : ''}`;
+  el.querySelectorAll('.opt').forEach(btn => btn.onclick = () => { answered.set(i, +btn.dataset.j); renderPredict(i); });
+  const pc = $('pcont'); if (pc) pc.onclick = () => { gotoBeat(i + 1); setPlaying(true); };
+}
+
+// captions, chapter label and code follow the beat
+const capEl = $('captext'), chapEl = $('chapname');
+function onBeatChange(i) {
+  const b = BEATS[i];
+  const put = () => { capEl.innerHTML = typeof b.cap === 'function' ? b.cap() : b.cap; capEl.classList.remove('fade'); };
+  if (lastBeat === -1 || REDUCED) put(); else { capEl.classList.add('fade'); setTimeout(put, 220); }
+  chapEl.textContent = i === 0 ? '' : `${b.ch + 1} · ${CHAPTERS[b.ch]}`;
+  const code = CODE[b.code || codeFor(i)];
+  if (code) { $('codenote').textContent = code[0]; $('codepre').innerHTML = hl(code[1]); }
+  if (b.predict) renderPredict(i);
+  if (b.tweak) { userAnimStart = performance.now(); if (typeof rerunUser === 'function') rerunUser(); }
+  segEls.forEach((s, c) => s.classList.toggle('cur', c === b.ch));
+}
+function codeFor(i) { for (let j = i; j >= 0; j--) if (BEATS[j].code) return BEATS[j].code; return Object.keys(CODE)[0]; }
+function hl(src) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return src.split('\n').map(line => {
+    const ci = line.indexOf('#'); let code = ci >= 0 ? line.slice(0, ci) : line, cm = ci >= 0 ? line.slice(ci) : '';
+    code = esc(code).replace(/\b(import|from|as|def|return|for|in|if|else|print|range|lambda|class|while|not|and|or)\b/g, '<span class="kw">$1</span>')
+                    .replace(/(?<![\w.])(-?\d+\.?\d*(?:e-?\d+)?)/g, '<span class="nu">$1</span>');
+    return code + (cm ? `<span class="cm">${esc(cm)}</span>` : '');
+  }).join('\n');
+}
+
+// series: <link rel="next" href="02-....html" title="..."> in <head> shows a "Next episode" button on the last beat
+const nextLink = document.querySelector('link[rel=next]');
+if (nextLink) { $('nextep').href = nextLink.getAttribute('href'); $('nextep').textContent = `Next: ${nextLink.title || 'next episode'} ▸`; }
+
+// everything the engine draws itself: predict/tweak cards, chapter progress, clock, next-episode button
+const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function applyChrome(S) {
+  const beat = BEATS[S.beat];
+  setOp($('predict'), beat.predict && S.local >= beat.T - 0.2 ? 1 : 0);
+  if ($('tweak')) setOp($('tweak'), beat.tweak && S.local >= beat.T * 0.6 ? 1 : 0);
+  segEls.forEach((s, c) => { s.firstChild.style.width = (clamp((t - chStart[c]) / chDur[c], 0, 1) * 100) + '%'; });
+  $('time').textContent = `${fmtClock(t)} / ${fmtClock(TOTAL)}`;
+  if (nextLink) $('nextep').classList.toggle('show', S.beat === BEATS.length - 1 && S.local > beat.T);
+}
+/* @end:player */
+
+/* =====================================================================
+   8. [TOPIC] the tweak card (rerunUser) and stage clicks
+   ===================================================================== */
+// tweak card: score scale c + who is asking
+const user = { qi: 3, c: SCALE0 };
+const scIn = $('sc');
+$('toks').innerHTML = TOK.map((t, i) => `<button class="btn" data-i="${i}">${t}</button>`).join('');
+$('toks').querySelectorAll('button').forEach(b => b.onclick = () => { user.qi = +b.dataset.i; rerunUser(); });
+function rerunUser() {
+  user.c = Math.abs(+scIn.value - SCALE0) < 0.006 ? SCALE0 : +scIn.value; $('scv').textContent = user.c.toFixed(2);   // 0.71 on the slider means exactly 1/√2
+  $('toks').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === user.qi));
+  const r = attendRow(user.qi, user.c), mx = Math.max(...r.w), top = r.w.indexOf(mx);
+  const verdict = mx < 0.30 ? `<b>nearly uniform</b>: the plain average from chapter 2`
+    : mx > 0.95 ? `<b class="cg">a hard lookup</b>: copies ${TOK[top]} (${pct(mx, 1)})`
+    : `<b class="cg">a soft mix</b>, mostly ${TOK[top]} (${pct(mx, mx > 0.9 ? 1 : 0)})`;
+  $('tres').innerHTML = `<b>${TOK[user.qi]}</b> asks, c = ${user.c.toFixed(2)} → ${verdict}<br>
+    <span style="color:var(--dim)">weights ${r.w.map(v => v.toFixed(2)).join(' · ')}<br>${TOK[user.qi]} turns ${deg(r.a0)} → ${deg(r.a1)}</span>`;
+}
+scIn.addEventListener('input', rerunUser);
+$('treset').onclick = () => { scIn.value = SCALE0.toFixed(2); rerunUser(); };
+rerunUser();
+function onStageClick(target) {   // a click on a word (not a drag) picks who is asking, in the tweak beat
+  const ti = target.getAttribute && target.getAttribute('data-tok');
+  if (ti !== null && ti !== undefined && S_now && BEATS[S_now.beat].tweak) { user.qi = +ti; rerunUser(); }
+}
+
+/* =====================================================================
+   9. [TOPIC] APPLY STATE → SCREEN. The engine then applies the camera, labels and player chrome.
+   ===================================================================== */
+const el = { title: $('title'), eq: $('eq'), arith: $('arith'), sqrt: $('sqrtd'), recap: $('recap'),
+  predict: $('predict'), tweak: $('tweak'), cap: $('captext'), chap: $('chapname') };
+let FOCUS = null;
+const BAR_TITLE = {
+  uniform: () => 'weights · plain average', rawS: () => 'scores · bank · x', raw: () => 'weights from bank · x  (÷√2, softmax)',
+  score: () => 'scores · q · k', w: () => 'attention weights · bank asks', live: f => `attention weights · ${TOK[f.i]} asks · c = ${f.c.toFixed(2)}`,
+};
+let cellVal = () => 0;
+
+function apply(S) {
+  const beat = BEATS[S.beat], tw = !!beat.tweak;
+  // overlays
+  setOp(el.title, S.titleOp); setOp(el.eq, S.eqOp); setOp(el.arith, S.arithOp); setOp(el.sqrt, S.sqrtOp); setOp(el.recap, S.recapOp);
+  if (S.arithOp > 0.01) renderArith(S.arithKey);
+
+  // the token being followed: bank in the script, the viewer's choice in the tweak beat
+  const fi = tw ? user.qi : 3, c = tw ? user.c : S.scale;
+  const qv = fi === 3 && !tw ? [lerp(X[3][0], Q[3][0], S.qT), lerp(X[3][1], Q[3][1], S.qT)] : Q[fi];
+  const keysNow = (fi === 3 && !tw) ? X.map((x, j) => [lerp(x[0], K[j][0], S.keyT), lerp(x[1], K[j][1], S.keyT)]) : K;
+  const fw = softmax(K.map(k => dot(Q[fi], k) * c));
+  const fo = [0, 1].map(d => fw.reduce((a, wj, j) => a + wj * V[j][d], 0));
+  const oOf = i => [lerp(ATT[i].o[0], ATTM[i].o[0], S.maskT), lerp(ATT[i].o[1], ATTM[i].o[1], S.maskT)];
+  const moveOf = i => i === fi ? Math.max(S.resT, tw ? 0 : S.allT) : S.allT;
+  const posOf = i => { const o = i === fi && !(S.maskT > 0 && !tw) ? fo : oOf(i), m = moveOf(i); return [X[i][0] + m * o[0], X[i][1] + m * o[1]]; };
+  FOCUS = { i: fi, c, w: fw, o: fo, pos: posOf(fi), posOf, scores: keysNow.map(k => dot(qv, k)), label: S.qT < 0.5 && fi === 3 && !tw ? 'bank' : `q<sub>${TOK[fi]}</sub>` };
+
+  // plane
+  setOp(gGrid, S.planeOp); setOp(gRef, S.refOp * S.planeOp);
+  const keyCol = mixHex('#c9ced6', COL.k, S.keyT);
+  X.forEach((x, i) => {
+    const p = posOf(i), [sx, sy] = P(p[0], p[1]);
+    const a = tokArrows[i]; a.color(keyCol); arrowV(a, 0, 0, p[0], p[1]);
+    a.op(S.arrOp * (1 - 0.75 * S.keyDim) * (i === fi ? 1 : 1 - 0.25 * S.focusHi));
+    attr(tokDots[i], { cx: sx, cy: sy }); setOp(tokDots[i], S.arrOp);
+    const [ox, oy, anc] = TXT_OFF[i];
+    attr(tokTxt[i], { x: sx + ox, y: sy + oy, 'text-anchor': anc }); tokTxt[i].textContent = TOK[i];
+    setOp(tokTxt[i], S.arrOp * (i === fi ? 1 : 1 - 0.4 * S.focusHi));
+    // residual move: an orange arrow from the original tip to the new one
+    const ra = resArrows[i], t2 = moveOf(i);
+    arrowV(ra, X[i][0], X[i][1], p[0], p[1]); ra.op(S.arrOp * clamp(t2 * 3, 0, 1) * (i === fi ? 1 : 0.6));
+    { const [gx, gy] = P(X[i][0], X[i][1]); attr(ghosts[i], { cx: gx, cy: gy }); setOp(ghosts[i], S.arrOp * clamp(t2 * 3, 0, 1)); }
+    // strip chip highlight
+    chips[i].r.setAttribute('stroke', i === fi && S.focusHi > 0.5 ? '#fff' : '#3a424d');
+  });
+  setOp(gStrip, S.tokOp);
+  { const p = posOf(fi), [sx, sy] = P(p[0], p[1]); attr(focusRing, { cx: sx, cy: sy }); setOp(focusRing, S.focusHi * S.arrOp); }
+
+  // gauge
+  { const p = posOf(fi), a = Math.atan2(p[1], p[0]), r = 0.62 * U, [ax, ay] = [O.x + r, O.y], ex = O.x + r * Math.cos(a), ey = O.y - r * Math.sin(a);
+    attr(gaugeBase, { d: `M ${O.x + r} ${O.y} A ${r} ${r} 0 0 0 ${O.x} ${O.y - r}` });
+    attr(gaugeArc, { d: `M ${O.x} ${O.y} L ${ax} ${ay} A ${r} ${r} 0 0 ${a < 0 ? 1 : 0} ${ex} ${ey} Z` });
+    attr(gaugeTxt, { x: O.x + (r + 34) * Math.cos(a / 2), y: O.y - (r + 34) * Math.sin(a / 2) + 6 }); gaugeTxt.textContent = deg(angle(p));
+    setOp(gGauge, S.gaugeOp * S.planeOp); }
+
+  // naive average + collapse
+  { const [mx, my] = P(MEAN[0], MEAN[1]); attr(meanDot, { cx: mx, cy: my }); attr(meanTxt, { x: mx + 14, y: my - 16 }); meanTxt.textContent = `average ${vec(MEAN)}`;
+    X.forEach((x, i) => { const [sx, sy] = P(x[0], x[1]); attr(meanLines[i], { x1: sx, y1: sy, x2: mx, y2: my }); collapseArrows[i].set(sx, sy, mx + (sx - mx) * 0.12, my + (sy - my) * 0.12); });
+    setOp(gMean, S.meanOp); setOp(gCollapse, S.collapseOp); attr(collapseTxt, { x: mx + 14, y: my - 40 });
+    collapseTxt.textContent = 'all four outputs land here'; meanLines.forEach(l => l.style.opacity = 1 - S.collapseOp); }
+
+  // projections onto the query direction
+  { const L = Math.hypot(qv[0], qv[1]) || 1, u = [qv[0] / L, qv[1] / L];
+    const [l1x, l1y] = P(-0.4 * u[0], -0.4 * u[1]), [l2x, l2y] = P(3.4 * u[0], 3.4 * u[1]); attr(projLine, { x1: l1x, y1: l1y, x2: l2x, y2: l2y });
+    keysNow.forEach((k, j) => {
+      const s = dot(k, u), f = [u[0] * s, u[1] * s], [kx, ky] = P(k[0], k[1]), [fx, fy] = P(f[0], f[1]);
+      attr(projDrops[j], { x1: kx, y1: ky, x2: fx, y2: fy }); attr(projFeet[j], { cx: fx, cy: fy });
+      let dx = fx - kx, dy = fy - ky, dl = Math.hypot(dx, dy);   // label sits past the foot, away from the key
+      if (dl < 6) { dx = u[1]; dy = u[0]; if (dy < 0) { dx = -dx; dy = -dy; } dl = Math.hypot(dx, dy); }
+      attr(projTxt[j], { x: fx + dx / dl * 30, y: fy + dy / dl * 26 + 6 });
+      projTxt[j].textContent = fmt(dot(qv, k));
+    });
+    setOp(gProj, S.projOp * S.arrOp); }
+
+  // query arrow
+  { const [ex, ey] = P(qv[0], qv[1]); qArrow.set(O.x, O.y, ex, ey); qArrow.op(S.qOp);
+    attr(qTxt, { x: ex + (Math.abs(qv[1]) < 0.2 ? 40 : 8), y: ey + (qv[1] < 0.2 ? 34 : -12) }); qTxt.innerHTML = `q<tspan font-size="14" dy="5">${TOK[fi]}</tspan>`; setOp(qTxt, S.qOp * (1 - S.symOp)); }
+
+  // values + chain + output
+  V.forEach((v, j) => { arrowV(valArrows[j], 0, 0, v[0], v[1]); valArrows[j].op(S.valOp);
+    const [vx, vy] = P(v[0], v[1]); attr(valTxt[j], { x: vx + (j === 0 ? -12 : 8), y: vy + (j === 1 ? 22 : -10), 'text-anchor': j === 0 ? 'end' : 'start' }); valTxt[j].innerHTML = `v<tspan font-size="11" dy="4">${TOK[j]}</tspan>`; setOp(valTxt[j], S.valOp * (S.chainOp > 0.3 ? 0 : 1) * (1 - S.symOp)); });
+  { let acc = [0, 0];
+    fw.forEach((wj, j) => {
+      const seg = clamp(S.chainN - j, 0, 1), d = [V[j][0] * wj * seg, V[j][1] * wj * seg], nx = [acc[0] + d[0], acc[1] + d[1]];
+      arrowV(chainArrows[j], acc[0], acc[1], nx[0], nx[1]); chainArrows[j].op(S.chainOp * (seg > 0.01 ? 1 : 0));
+      const [tx, ty] = P((acc[0] + nx[0]) / 2, (acc[1] + nx[1]) / 2), CO = [[0, 0], [-34, 32], [0, 34], [34, 14]][j];
+      attr(chainTxt[j], { x: tx + CO[0], y: ty + CO[1], 'text-anchor': j === 3 ? 'start' : 'middle' });
+      chainTxt[j].innerHTML = `${a2(wj)}·v<tspan font-size="10" dy="4">${TOK[j]}</tspan>`;
+      const segLen = Math.hypot(V[j][0] * wj, V[j][1] * wj);
+      setOp(chainTxt[j], S.chainOp * (seg > 0.5 ? 1 : 0) * (S.resT > 0.5 ? 0 : 1) * (segLen > 0.12 ? 1 : 0));
+      acc = nx;
+    });
+    arrowV(outArrow, 0, 0, fo[0], fo[1]); outArrow.op(S.chainOp * clamp((S.chainN - 3.6) / 0.4, 0, 1)); }
+
+  // weights panel: bars (one row of weights) morphing into the 4×4 matrix
+  const off = portrait ? [-840, 590] : [0, 0]; gPanel.setAttribute('transform', `translate(${off[0]} ${off[1]})`);
+  gStrip.setAttribute('transform', portrait ? 'translate(-385 0)' : '');
+  const mt = ease(clamp(S.matT, 0, 1)), live = tw || S.barKind === 'live';
+  const bv = live ? fw : [S.b0, S.b1, S.b2, S.b3], isW = !['rawS', 'score'].includes(S.barKind) || live;
+  const barMax = live ? 1 : S.barMax;
+  const rowW = i => tw && i === fi ? fw : (ATT[i].w.map((v, j) => lerp(v, ATTM[i].w[j], S.maskT)));
+  cellVal = (i, j) => (i === 3 && !S.maskT ? (live ? fw : bv) : rowW(i))[j];
+  panelTitle.textContent = S.matT > 0.5 ? (S.maskT > 0.5 ? 'attention matrix · causal mask' : 'attention matrix A = softmax(QKᵀ/√d)') : BAR_TITLE[tw ? 'live' : S.barKind](FOCUS);
+  const barRow = tw ? fi : 3;
+  cells.forEach(cl => {
+    const { i, j } = cl, onBar = i === barRow;
+    const val = onBar && mt < 1 ? bv[j] : cellVal(i, j);
+    const bw = Math.max(2, clamp(val / barMax, 0, 1.15) * BAR_W);
+    const x = onBar ? lerp(BAR_X, MX + j * CG, mt) : MX + j * CG, y = onBar ? lerp(MY + j * ROW, MY + i * CG, mt) : MY + i * CG;
+    const wd = onBar ? lerp(bw, CELL, mt) : CELL, ht = onBar ? lerp(BAR_H, CELL, mt) : CELL;
+    const masked = MASKED(i, j) && S.maskT > 0.5;
+    const fill = onBar && S.rawBad > 0.5 && j === 3 ? COL.bad : (isW || mt > 0.5) ? COL.w : '#c9ced6';
+    attr(cl.r, { x, y, width: wd, height: ht, fill: masked ? '#20262e' : fill,
+      'fill-opacity': mt > 0.5 || !onBar ? (masked ? 1 : 0.1 + 0.9 * clamp(val, 0, 1)) : (isW ? 0.95 : 0.7) });
+    const op = onBar ? 1 : mt;
+    setOp(cl.r, op * S.panelOp * (1 - S.bigOp));
+    attr(cl.tx, { x: x + wd / 2, y: y + ht / 2 + 6, fill: val > 0.5 && !masked ? '#0b0d10' : '#e6e8eb' });
+    cl.tx.textContent = masked ? '0' : fmt(val);
+    setOp(cl.tx, clamp((mt - 0.6) / 0.4, 0, 1) * S.panelOp * (1 - S.bigOp));
+  });
+  barTxt.forEach((e, j) => { const bw = Math.max(2, clamp(bv[j] / barMax, 0, 1.15) * BAR_W);
+    attr(e, { x: BAR_X + bw + 10, y: MY + j * ROW + 26, fill: S.rawBad > 0.5 && j === 3 ? COL.bad : '#e6e8eb' }); e.textContent = fmt(bv[j]); setOp(e, (1 - mt) * S.panelOp); });
+  barLab.forEach((e, j) => setOp(e, (1 - mt) * S.panelOp)); barTrack.forEach(e => setOp(e, (1 - mt) * S.panelOp * 0.9));
+  matLabR.forEach(e => setOp(e, mt * S.panelOp * (1 - S.bigOp))); matLabC.forEach(e => setOp(e, mt * S.panelOp * (1 - S.bigOp)));
+  setOp(matAxis, mt * S.panelOp * (1 - S.bigOp)); setOp(gBig, S.bigOp * S.panelOp); setOp(panelTitle, S.panelOp * (1 - S.bigOp) + S.bigOp * 0);
+
+}
+// portrait phones: the topic re-lays the panel under the plane, so it uses one fixed camera
+function scriptedCam(S) { return portrait ? { cx: 625, cy: 430, z: 1 } : { ...S.cam }; }
+const TEST = { ATT, ATTM, B, HOT, SQRT, C_FLAT, C_HARD, user, rerunUser };
+
+/* =====================================================================
+   10. [ENGINE] FRAME LOOP. Keep last.
+   ===================================================================== */
+/* @engine:loop */
+/* ml-explainer engine: FRAME LOOP + test hook. Must be the last block of the main script.
+   Needs from the topic: apply(S). Optional: scriptedCam(S) → camera to use instead of S.cam (e.g. a portrait layout),
+   TEST = { ... } extra data exposed on window.__gd for probe checks.
+   Edit here, then run scripts/sync-engine.mjs. */
+addEventListener('resize', stageResize); stageResize();
+let prevNow = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - prevNow) / 1000); prevNow = now;
+  if (playing) {
+    const i = beatAt(t), b = BEATS[i], pauseAt = starts[i] + b.T;
+    const nt = t + dt * speed;
+    // the video waits at pause-and-predict and tweak beats
+    if (((b.predict && !answered.has(i)) || b.tweak) && t < pauseAt && nt >= pauseAt) { t = pauseAt; setPlaying(false); holdVoice = true; }
+    else t = nt;
+    if (t >= TOTAL - 0.01) { t = TOTAL - 0.01; setPlaying(false); }
+  }
+  const S = stateAt(t); S_now = S;
+  if (S.beat !== lastBeat) { onBeatChange(S.beat); lastBeat = S.beat; }
+  apply(S);
+  applyCam(typeof scriptedCam === 'function' ? scriptedCam(S) : { ...S.cam });
+  updateLabels(S);
+  applyChrome(S);
+  voiceTick(S);
+  stageRender();
+  requestAnimationFrame(frame);
+}
+window.__gd = { stateAt, BEATS, CHAPTERS, DEFAULTS, CODE, starts, TOTAL, answered, seek: v => seek(v), gotoBeat,
+  get t() { return t; }, setPlaying, VOICE, get voice() { return { on: voiceOn, paused: audio.paused, time: audio.currentTime, beat: audioBeat, hold: holdVoice }; }, setVoice, ...(typeof TEST !== 'undefined' ? TEST : {}) };
+requestAnimationFrame(frame);
+if (!REDUCED) setPlaying(true);   // with reduced motion the viewer starts it
+/* @end:loop */
+</script>
+<script>
+addEventListener('error', e => { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Error: ' + e.message; });
+</script>
+</body>
+</html>

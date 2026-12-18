@@ -7,14 +7,18 @@
     node probe.mjs lesson.html --eval "<async JS body>"     run a scenario, print its return value as JSON
     node probe.mjs lesson.html --monkey                     click/drag every control in real time, report errors
     node probe.mjs lesson.html --screenshot out.png [--full] [--theme light] [--size 1440x900] [--scroll '#visual']
+  Any mode also takes:  --offline (no network: checks a bundled file)   --reduced-motion (prefers-reduced-motion: reduce)
+                        --no-autoplay (block sound until a click, like a fresh browser; by default sound may autoplay, as after a click)
 
   Inside --eval these helpers exist:
     $(sel)                 document.querySelector
     wait(ms)               sleep (real time; rAF loops keep running)
-    click(sel)             scroll element to center, then click it
+    click(sel)             scroll element to center, then click it (a DOM click: not a user gesture)
+    await tap(sel)         a real mouse click at the element's centre (a user gesture: unlocks sound, fullscreen…)
     set(sel, value)        set an input/select value and fire input + change
     text(sel)              trimmed innerText
     tex(sel)               TeX source of the first KaTeX formula inside sel
+    shot(path)             save a screenshot of the viewport now (many per run; one browser, so it's fast)
   Example:
     node probe.mjs ml-viz/kmeans.html --eval "click('#run'); await wait(3000); return text('#readout')"
 
@@ -51,7 +55,7 @@ if (!browserPath) { console.log(JSON.stringify({ ready: false, errors: ['no Chro
 
 const profile = mkdtempSync(join(tmpdir(), 'mlviz-probe-'));
 const chrome = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
-  '--hide-scrollbars', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-extensions', `--window-size=${W},${H}`, 'about:blank'],
+  '--hide-scrollbars', ...(flag('--no-autoplay') ? [] : ['--autoplay-policy=no-user-gesture-required']), '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-extensions', `--window-size=${W},${H}`, 'about:blank'],
   { stdio: ['ignore', 'ignore', 'pipe'] });
 const killAll = () => { try { chrome.kill('SIGKILL'); } catch {} try { rmSync(profile, { recursive: true, force: true }); } catch {} };
 const hardStop = setTimeout(() => { console.log(JSON.stringify({ ready: false, errors: ['probe timed out'] })); killAll(); process.exit(1); }, TIMEOUT);
@@ -71,6 +75,8 @@ ws.addEventListener('message', (ev) => {
   const m = JSON.parse(ev.data);
   if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
   if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; errors.push((d.exception && d.exception.description || d.text).split('\n')[0] + ` @${d.lineNumber}:${d.columnNumber}`); }
+  if (m.method === 'Runtime.bindingCalled' && m.params.name === '__probeShot') takeShot(m.params.payload);
+  if (m.method === 'Runtime.bindingCalled' && m.params.name === '__probeTap') realTap(m.params.payload);
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') consoleErrors.push(m.params.args.map(a => a.value ?? a.description).join(' ').slice(0, 200));
 });
 const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
@@ -80,7 +86,22 @@ const evaluate = async (expression) => {
   return r.result.value;
 };
 
+// shot(path) inside --eval: the page calls a CDP binding, node captures the screenshot, then resolves the page's promise
+async function realTap(payload) {   // a real mouse press + release (counts as a user gesture, unlike el.click())
+  const { x, y } = JSON.parse(payload);
+  for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  send('Runtime.evaluate', { expression: 'window.__probeTapDone && window.__probeTapDone()' });
+}
+async function takeShot(path) {
+  try { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path, Buffer.from(r.data, 'base64')); }
+  catch (e) { errors.push('shot: ' + e.message); }
+  send('Runtime.evaluate', { expression: 'window.__probeShotDone && window.__probeShotDone()' });
+}
 await send('Runtime.enable'); await send('Page.enable');
+await send('Runtime.addBinding', { name: '__probeShot' });
+await send('Runtime.addBinding', { name: '__probeTap' });
+if (flag('--offline')) { await send('Network.enable'); await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); }
+if (flag('--reduced-motion')) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: W < 768 });
 await send('Page.navigate', { url });
 let ready = false;
@@ -93,7 +114,10 @@ const HELPERS = `
   const set = (s, v) => { const e = typeof s === 'string' ? $(s) : s; if (!e) throw new Error('set: no element ' + s); e.scrollIntoView({ block: 'center' });
     if (e.type === 'checkbox') e.checked = !!v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
   const text = (s) => { const e = $(s); return e ? e.innerText.trim() : null; };
-  const tex = (s) => { const a = document.querySelector(s + ' annotation'); return a ? a.textContent : null; };`;
+  const tex = (s) => { const a = document.querySelector(s + ' annotation'); return a ? a.textContent : null; };
+  const shot = (path) => new Promise(r => { window.__probeShotDone = r; window.__probeShot(path); });
+  const tap = (s) => { const e = typeof s === 'string' ? $(s) : s; if (!e) throw new Error('tap: no element ' + s); e.scrollIntoView({ block: 'center' });
+    const r = e.getBoundingClientRect(); return new Promise(res => { window.__probeTapDone = res; window.__probeTap(JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 })); }); };`;
 
 const MONKEY = `
   let n = 0;
