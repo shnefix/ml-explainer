@@ -52,6 +52,8 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 ## Companion pitfalls
 - **Python and JavaScript round ties differently.** The gradient-descent lab's first run printed the diverging loss 14.25 as `14.2` (Python rounds half to even); the player's `toFixed` shows `14.3`. `companion.mjs` caught it. Format CHECK values only with the lab's `check()` helper, which rounds like `toFixed`.
 - **A check that fails for the wrong reason is a check that doesn't work.** The first self-test "caught" a hand-edited 10.93 only because an unrelated number (4.5) was unbacked. `selftest.mjs` now asserts the specific error. Back every number the notes use with a CHECK line, including the starting values.
+- **"0 of 0 agree" is not a pass.** autograde's `numbers` check once passed a player with no lab and no notes at all. A consistency check must fail when there's nothing to compare.
+- **An older copy of a player can show less than its template.** `ml-viz/v2/gradient-descent.html` never shows λ_w = 1.33, though the template does; `companion.mjs` flagged it. Name such values `x_…` in that copy's lab.
 - **A first-order Taylor check needs a second-order tolerance.** Asserting |L(θ+δ) − (L + ∇L·δ)| < 1e-5 failed for |δ| ≈ 6e-3. Test that the error scales with |δ|² (10× smaller step → 100× smaller error). It's also the better lesson.
 
 ## Environment

@@ -78,7 +78,10 @@ const CHECKS = {
   // ---- educational-auto: the companion files (scripts/companion.mjs), run once and shared by these checks
   lab: () => { const a = comp().areas.lab; return [!!a && a.pass, a ? (a.errors[0] || `${a.info.checks} CHECK lines, ${a.info.torch}`) : 'companion check did not run']; },
   torch: () => { const a = comp().areas.lab, t = a && a.info.torch; return [!!t && /^TORCH ok/.test(t), t || 'no TORCH line (no lab, or the lab failed)']; },
-  numbers: () => { const a = comp().areas.numbers; return [!!a && a.pass && !!comp().files.player, !a ? 'companion check did not run' : a.errors[0] || `player shows ${a.info.inPlayer} CHECK values; ${a.info.studyDecimals} decimals in the notes all computed`]; },
+  numbers: () => { const c = comp(), a = c.areas.numbers, lab = c.areas.lab;
+    if (!c.files.lab || !c.files.study) return [false, 'nothing to compare: needs both <stem>.lab.py and <stem>.study.md'];
+    if (!lab || !lab.info.checks) return [false, 'the lab printed no CHECK lines'];
+    return [!!a && a.pass && !!c.files.player, !a ? 'companion check did not run' : a.errors[0] || `player shows ${a.info.inPlayer} CHECK values; ${a.info.studyDecimals} decimals in the notes all computed`]; },
   study: () => { const a = comp().areas.study; return [!!a && a.pass, a ? (a.errors[0] || `${a.info.words} words, ${a.info.recall} recall questions, all sections`) : 'companion check did not run']; },
   anki: () => { const a = comp().areas.anki; return [!!a && a.pass, a ? (a.errors[0] || `${a.info.cards} cards, importable`) : 'companion check did not run']; },
   transfer: () => { const inPlayer = I ? I.roles.filter(r => r === 'transfer' || r === 'limit').length : 0, st = comp().areas.study;
