@@ -127,6 +127,8 @@ else {
   for (const v of typed) E('numbers', `study.md has ${v}, which no CHECK line computes${P ? ' and the player never shows' : ''}`);
 }
 
+if (F.player && !existsSync(F.player.replace(/\.html$/, '.icon.svg'))) W('study', `no ${basename(F.player, '.html')}.icon.svg: design the concept folder icon for the library (SKILL.md § 6)`);
+
 /* ---------- anki ---------- */
 area('anki');
 if (!report.files.anki) E('anki', `missing ${F.anki}`);
@@ -177,5 +179,10 @@ else {
   for (const [k, a] of Object.entries(report.areas)) console.log(`  ${a.errors.length ? 'FAIL' : 'ok  '}  ${k.padEnd(8)} ${JSON.stringify(a.info)}`);
   for (const e of errors) console.log('  ERROR   ' + e);
   for (const w of warnings) console.log('  warn    ' + w);
+}
+// all checks pass: publish to the user's library (its own folder + concept icon + index). library.mjs explains; ML_VIZ_NO_LIBRARY=1 skips.
+if (!errors.length && F.player && !JSON_OUT && !process.env.ML_VIZ_NO_LIBRARY) {
+  const lib = spawnSync('node', [join(HERE, 'library.mjs'), F.player], { encoding: 'utf8' });
+  process.stdout.write((lib.stdout || '') + (lib.status ? (lib.stderr || '') : ''));
 }
 process.exit(errors.length ? 1 : 0);
