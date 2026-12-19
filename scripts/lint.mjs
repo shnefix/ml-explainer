@@ -31,6 +31,8 @@ const JSON_OUT = args.includes('--json'), LAYOUT = !args.includes('--no-layout')
 const src = readFileSync(file, 'utf8');
 const errors = [], warnings = [];
 const E = (m) => errors.push(m), W = (m) => warnings.push(m);
+{ const nv = (src.match(/<script id="mlx-voice"/g) || []).length;
+  if (nv > 1) errors.push(`${nv} narration blocks (mlx-voice): the player plays the first, which may be stale. Re-run voice.mjs to replace them all`); }
 
 /* ---------- static ---------- */
 const title = (src.match(/<title>([^<]*)<\/title>/) || [])[1];

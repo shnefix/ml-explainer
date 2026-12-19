@@ -10,6 +10,8 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - "The explainer is a phenomenon, how it's visually seen, that's it." No filler sections.
 - **The favourite (16 Dec):** the gradient-descent explainer is the one the user likes most. Attention, RAG and CNN, built later with the same story structure, didn't reach it. The gap was the frame, not the story (next section).
 - **3D when the third axis carries something real**, which is most ML topics (style guide § 8). On 18 Dec the user added: never force 3D, or any other representation, when a simpler one is more accurate.
+- **Narration that reads numbers aloud is uncomfortable (19–20 Dec).** "0.1, 0.1, 0, minus 0.5…" for every vector made the user stop. The narrator explains meaning; the numbers stay on screen (style guide § 6, "Don't read inspectable numbers aloud").
+- **A plot is not an explanation of where numbers come from (19 Dec).** Episode 1 said position vectors are "read off waves" and showed four sine curves; the user didn't understand it. What worked: build the mechanism first (naive try → why it fails → a clock hand whose tip gives sin/cos → why one hand repeats → a slow second hand), and only then unroll it into the waves and the formula. Whenever numbers come from a function, show the thing that generates them before its graph.
 
 ## The frame (why attention, RAG and CNN felt flat)
 - **A small figure in a black frame reads as a slide.** Attention's stage was 4% filled, CNN's 10% and RAG's 7%, against 30% for gradient descent. Give the story one hero object that fills the stage.
@@ -56,6 +58,8 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - **"0 of 0 agree" is not a pass.** autograde's `numbers` check once passed a player with no lab and no notes at all. A consistency check must fail when there's nothing to compare.
 - **An older copy of a player can show less than its template.** `ml-viz/v2/gradient-descent.html` never shows λ_w = 1.33, though the template does; `companion.mjs` flagged it. Name such values `x_…` in that copy's lab.
 - **A first-order Taylor check needs a second-order tolerance.** Asserting |L(θ+δ) − (L + ∇L·δ)| < 1e-5 failed for |δ| ≈ 6e-3. Test that the error scales with |δ|² (10× smaller step → 100× smaller error). It's also the better lesson.
+- **Cutting a number from a caption breaks its lab check.** `companion.mjs` looks for each `check()` value in the player's text. When a number leaves the narration but stays in an on-screen cell, rename its check with the `x_` prefix (companion-only) rather than putting the number back into the caption.
+- **Stale narration can outlive a re-voice.** A file once held two `mlx-voice` blocks; `voice.mjs` replaced only the second and the player kept playing the first, old recording. `voice.mjs` now strips every block and `lint.mjs` errors on more than one. After any re-voice, spot-check that the embedded clip texts match the current captions.
 
 ## Environment
 - **The desktop app's built-in browser pane has WebGL turned off.** Three.js fails there with "Error creating WebGL context". Don't verify 3D there. Use `scripts/probe.mjs` / `scripts/beats.sh` (headless Chromium with SwiftShader). Tell the user to open the file in their normal browser (`xdg-open file.html` / `open` / `start`).

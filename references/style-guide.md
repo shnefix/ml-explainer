@@ -116,6 +116,7 @@ The flat ones read like slides: a small diagram in a black frame, white lines, g
 - **Embeddings and retrieval:** a large lit sphere with cosine similarity to the query painted on its surface as a heat field. The top-k region glows, rather than sitting as thin arrows in empty space.
 - **K-means:** points on a floor, with each centroid's distance as a cone. The lower envelope of the cones is the assignment, coloured by cluster, so the Voronoi regions appear as the cones' intersections.
 - **Backprop:** the network's layers in space. The gradient flows backwards as light along the edges, with thickness and colour set by its magnitude.
+- **Positional encoding:** two clock dials (fast hand 1 rad/slot, slow hand 1/100 rad/slot) with a swept wedge and the tip's height and sideways drop-lines feeding the four PE cells. Show the slot number failing first, then the fast hand's near-repeat (slot 6, slot 44), then the slow hand fixing it. Only then unroll the readings into waves and give the formula (episode 1 of the transformer series).
 - **Softmax and temperature:** the logits as pillars, coloured by probability. Changing the temperature melts them flat or sharpens them into one spike.
 
 ## 6. Writing captions
