@@ -127,6 +127,14 @@ The flat ones read like slides: a small diagram in a black frame, white lines, g
 - Point at the screen: "Look at the line in the corner", "the orange arrow".
 - Captions that pose a question come before a predict beat. The answer comes in the next beat, not the same one.
 
+### Don't read inspectable numbers aloud
+The narrator teaches the meaning; the visualisation carries the numerical detail. Keep every value on screen (and hoverable) so the learner can inspect it at their own pace, and don't narrate what they can already read.
+- **Learned vectors and embeddings:** highlight the selected vector or row and say what it represents and why it matters. Never list its components.
+- **Values changing in training:** highlight the changes visually and say the model learned these parameters. Don't enumerate before/after values.
+- **Calculations:** say a number only when the viewer needs it to follow this calculation, comparison or operation (e.g. "3 times 2 is 6, the biggest score").
+- **Significant single values:** do name a number when it carries the lesson: a token ID, a dimension, a probability, a calculation's result.
+- Test: if deleting the number from the caption loses nothing the screen doesn't already show, delete it. A computed `${fmt(...)}` is still required for every number that stays.
+
 ## 7. Choosing the running example
 
 - Pick the smallest example that still shows the whole phenomenon (for example 3 points with 2 parameters, so the loss is a surface you can see).

@@ -94,7 +94,7 @@ node $S/probe.mjs ml-viz/<slug>.html --eval "await wait(400); const g=window.__g
 
 c. **Visual:** open every `beat-NN.png` and the phone shots. Hunt for what lint can't see (`lessons.md`): labels showing through surfaces, a camera looking along the motion, unreadable KaTeX, empty or cluttered frames. Fix and re-shoot.
 d. **Frame:** `frame.mjs` must PASS (on average ≥ 20% fill, ≥ 12% vivid colour, ≥ 8 change per beat; the quality bar scores 30% / 24% / 12.5). If it fails, fix the frame with a bigger hero, colour by value, a camera move or real motion, never decorative motion (`evaluation-guide.md` § 5).
-e. **Truth:** read `captions.txt` against the simulation and run the `scientific-accuracy.md` checklist: generalisations true beyond the example, simplifications labelled, assumptions stated.
+e. **Truth:** read `captions.txt` against the simulation, cut any number that only recites what's on screen (style guide § 6), and run the `scientific-accuracy.md` checklist: generalisations true beyond the example, simplifications labelled, assumptions stated.
 f. **Visual completeness:** re-run the `visual-completeness.md` audit against the screenshots: every caption's key nouns and verbs are visible in that beat's PNG, and the mechanism can be followed input → output from the pictures alone. Fix by adding or reordering beats.
 
 The desktop app's built-in browser pane has WebGL turned off, so don't use it to check 3D. Use the scripts.
@@ -131,6 +131,7 @@ xdg-open /home/claire/Documents/ml-viz/<concept-folder>/<slug>.html
 - **Look like the video, not like slides.** One hero object fills the stage, coloured by value, and every beat changes the picture. `frame.mjs` passes, through the mechanism's own motion, never through decoration.
 - **Simplest accurate representation.** 3D when a third axis carries something real; otherwise 2D, a grid, a graph or a timeline, with the reason stated. Never imply a projection's true dimensionality.
 - **Nothing essential stays invisible.** Every concept, connection, operation and transformation the viewer needs is drawn, its encoding stated, built up one step at a time, and never captioned before it is on screen (`visual-completeness.md`).
+- **Narrate meaning, not numbers.** Captions explain what a value means; vectors, embeddings and learned parameters are highlighted, not read out. Say a number only when a calculation, comparison or lesson needs it (style guide § 6).
 - **Teach what's missing, skip what's known.** Prerequisites at the lowest sufficient rung, at most 3 bridge beats, nothing the profile assumes.
 - **No filler in the player:** no applications list, quiz section, overview cards, glossary or reference list. Those belong in the companion, and only in the amounts `knowledge-retention.md` allows.
 - **Nothing fabricated:** no hand-typed numbers, no invented citations, no counterexample that misrepresents the theory.
