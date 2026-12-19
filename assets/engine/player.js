@@ -104,7 +104,17 @@ addEventListener('keydown', e => {
   else if (e.key === 'r' || e.key === 'R') resetView();
   else if (e.key === 't' || e.key === 'T') $('capbtn').click();
   else if (e.key === 'v' || e.key === 'V') $('voicebtn').click();
+  else if (e.key === 'h' || e.key === 'H') toggleBar();
 });
+// hide / show the control bar (H): the caption drops into the freed space; remembered per viewer
+function toggleBar(hide = !document.body.classList.contains('nobar')) {
+  document.body.classList.toggle('nobar', hide);
+  try { localStorage.setItem('mlx-nobar', hide ? '1' : '0'); } catch (_) {}
+  (hide ? $('barshow') : $('barbtn')).focus({ preventScroll: true });
+}
+$('barbtn').onclick = () => toggleBar(true);
+$('barshow').onclick = () => toggleBar(false);
+try { if (localStorage.getItem('mlx-nobar') === '1') document.body.classList.add('nobar'); } catch (_) {}
 if ($('tnext')) $('tnext').onclick = () => { gotoBeat(beatAt(t) + 1); setPlaying(true); };
 
 // pause-and-predict: the beat with `predict` asks; the next beat answers

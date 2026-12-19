@@ -60,6 +60,15 @@ body.nocap #caption{opacity:0}
 #voicestart.show{display:block}   /* transcript hidden: the chapter map still names the chapter */
 
 /* control bar + chapter map */
+#bar{transition:transform .3s,opacity .3s}
+body.nobar #bar{transform:translateY(100%);opacity:0;pointer-events:none}
+body.nobar #caption{bottom:20px}
+body.nobar #nextep{bottom:24px}
+body.nobar #code{bottom:24px}
+body.nobar #hint{opacity:0}
+#barshow{position:absolute;right:12px;bottom:12px;z-index:6;display:none;opacity:.35;transition:opacity .2s}
+#barshow:hover,#barshow:focus-visible{opacity:1}
+body.nobar #barshow{display:flex}
 #bar{position:absolute;left:0;right:0;bottom:0;height:66px;display:flex;align-items:center;gap:10px;padding:0 16px;
   background:linear-gradient(transparent,rgba(0,0,0,.75))}
 .ib{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);
