@@ -25,7 +25,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const file = args.find(a => /\.html?$/.test(a));
 if (!file) { console.error('usage: node voice.mjs <explainer.html> [--voice am_michael] [--speed 1] [--dry] [--remove]'); process.exit(2); }
-const RE = /\n<script id="mlx-voice" type="application\/json">[^<]*<\/script>(?=\n<script type="module">)/;   // the JSON never contains "<" (escaped below)
+const RE = /\n<script id="mlx-voice" type="application\/json">[^<]*<\/script>/g;   // every narration block, wherever it sits (the JSON never contains "<", escaped below)
 let html = readFileSync(file, 'utf8');
 if (args.includes('--remove')) { writeFileSync(file, html.replace(RE, '')); console.log(`${file}: narration removed`); process.exit(0); }
 const voice = opt('--voice', 'am_michael'), speed = +opt('--speed', '1');
