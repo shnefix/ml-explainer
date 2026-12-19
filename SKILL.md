@@ -36,6 +36,7 @@ An explainer is **one phenomenon, shown**: a full-screen player telling one stor
 |---|---|---|
 | `references/style-guide.md` | **first, always** | the channel rules, the beat recipe, colours, the frame, captions, choosing the representation (§ 8) |
 | `references/learning-method.md` | **first, always** | the arc, the plan sheet, beat roles, transfer, real-system connections |
+| `references/visual-completeness.md` | **first, always** | mandatory: nothing essential unexplained visually; the audit table run on the script and the screenshots |
 | `references/learner-profile.md` | while planning | what to assume and what not to |
 | `references/prerequisites.md` | while planning | the dependency map and the intervention ladder (assume → clause → bridge beat → companion → separate episode) |
 | `references/mathematical-reasoning.md` | before the beat script and the notes | which equations get the full treatment; the eight layers; derivation steps; shapes |
@@ -61,18 +62,20 @@ Write the **plan sheet** (`learning-method.md` § 2), briefly. The core of it:
 - **The maths**: the 1–3 central equations and the derivation path, with one picture per step (`mathematical-reasoning.md`). Shapes, if there are tensors.
 - **The key decision** for a pause-and-predict, **the knob** for the tweak, **the transfer** scenario and **the honest limit** (`learning-method.md` § 4), and **1–3 real-system connections** (§ 5).
 
+- **The visual-completeness table** (`visual-completeness.md`): every concept, prerequisite and operation the story needs, and the beat that first *draws* it.
+
 If the request is broad ("explain transformers"), choose the single most central phenomenon, build that one, and offer the next ones as a series. Don't squeeze a whole field into one player.
 
 ### 2. Simulate the example first
 In `node -e`, implement the exact maths and print every number you plan to show. Tune until the numbers are clean and every regime (good, bouncing, diverging, slow…) is clearly visible. Pick thresholds from theory and confirm them numerically. Then write `lab.py` part 1 in NumPy (`implementation-bridge.md`). It's an independent second implementation, and its CHECK lines will catch any drift later. This is where the truth of the explainer is decided.
 
 ### 3. Write the beat script
-Follow the recipe in the style guide (question → naive attempt → build the mechanism → morph to the rule → stress the knob → zoom out and recap) in 20–32 beats. For each beat: chapter, caption (with computed numbers as functions), the end-state `set`, camera, code key, and `role` when it makes a learning move (`'bridge'`, `'derive'`, `'transfer'`, `'limit'`). Put bridge beats right before the first use of their prerequisite. Show the derivation's spine one step per beat, then morph it into the formula. Include at least one `limit` or `transfer` beat when it fits the stage. Captions sound spoken, 1–2 sentences, and point at the screen. One new idea per beat. Dim the rest instead of removing it.
+Follow the recipe in the style guide (question → naive attempt → build the mechanism → morph to the rule → stress the knob → zoom out and recap) in 20–32 beats. For each beat: chapter, caption (with computed numbers as functions), the end-state `set`, camera, code key, and `role` when it makes a learning move (`'bridge'`, `'derive'`, `'transfer'`, `'limit'`). Put bridge beats right before the first use of their prerequisite. Show the derivation's spine one step per beat, then morph it into the formula. Include at least one `limit` or `transfer` beat when it fits the stage. Captions sound spoken, 1–2 sentences, and point at the screen. One new idea per beat. Dim the rest instead of removing it. Build the mechanism progressively and show each operation acting on real values, not as a labelled box. Then run the audit in `visual-completeness.md` on the script: nothing may be mentioned before it is drawn.
 
 ### 4. Build from the template
 Copy `assets/player-template.html` (3D) or `assets/player-template-2d.html` (2D) to `ml-viz/<topic-slug>.html` (unless the user names a path). Follow the checklist in `engine.md` § 13: replace each [TOPIC] block, leave the `@engine` regions alone, delete overlays you don't use. Keep the colour meanings from the style guide. Every visible number must come from the simulation. Leave `dur` out to get reading time automatically.
 
-### 5. Verify the player (five layers; don't skip any)
+### 5. Verify the player (six layers; don't skip any)
 Run from the project root (`S=.claude/skills/ml-explainer/scripts`):
 
 ```bash
@@ -92,6 +95,7 @@ node $S/probe.mjs ml-viz/<slug>.html --eval "await wait(400); const g=window.__g
 c. **Visual:** open every `beat-NN.png` and the phone shots. Hunt for what lint can't see (`lessons.md`): labels showing through surfaces, a camera looking along the motion, unreadable KaTeX, empty or cluttered frames. Fix and re-shoot.
 d. **Frame:** `frame.mjs` must PASS (on average ≥ 20% fill, ≥ 12% vivid colour, ≥ 8 change per beat; the quality bar scores 30% / 24% / 12.5). If it fails, fix the frame with a bigger hero, colour by value, a camera move or real motion, never decorative motion (`evaluation-guide.md` § 5).
 e. **Truth:** read `captions.txt` against the simulation and run the `scientific-accuracy.md` checklist: generalisations true beyond the example, simplifications labelled, assumptions stated.
+f. **Visual completeness:** re-run the `visual-completeness.md` audit against the screenshots: every caption's key nouns and verbs are visible in that beat's PNG, and the mechanism can be followed input → output from the pictures alone. Fix by adding or reordering beats.
 
 The desktop app's built-in browser pane has WebGL turned off, so don't use it to check 3D. Use the scripts.
 
@@ -126,6 +130,7 @@ xdg-open /home/claire/Documents/ml-viz/<concept-folder>/<slug>.html
 - **Pause-and-predict** at the key decisions (2–3 per explainer), and **one tweak beat** whose verdict is computed.
 - **Look like the video, not like slides.** One hero object fills the stage, coloured by value, and every beat changes the picture. `frame.mjs` passes, through the mechanism's own motion, never through decoration.
 - **Simplest accurate representation.** 3D when a third axis carries something real; otherwise 2D, a grid, a graph or a timeline, with the reason stated. Never imply a projection's true dimensionality.
+- **Nothing essential stays invisible.** Every concept, connection, operation and transformation the viewer needs is drawn, its encoding stated, built up one step at a time, and never captioned before it is on screen (`visual-completeness.md`).
 - **Teach what's missing, skip what's known.** Prerequisites at the lowest sufficient rung, at most 3 bridge beats, nothing the profile assumes.
 - **No filler in the player:** no applications list, quiz section, overview cards, glossary or reference list. Those belong in the companion, and only in the amounts `knowledge-retention.md` allows.
 - **Nothing fabricated:** no hand-typed numbers, no invented citations, no counterexample that misrepresents the theory.
