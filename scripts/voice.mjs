@@ -56,7 +56,7 @@ const speak = s => s
   .replace(/[₀₁₂₃₄₅₆₇₈₉]/g, c => ' ' + '₀₁₂₃₄₅₆₇₈₉'.indexOf(c) + ' ').replace(/ᵀ/g, ' transpose ').replace(/′/g, ' prime ')
   .replace(/≤/g, ' at most ').replace(/≥/g, ' at least ').replace(/≠/g, ' not equal to ').replace(/⊙/g, ' times elementwise ')
   .replace(/\s\+\s/g, ' plus ').replace(/_/g, ' ')
-  .replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/γ/g, 'gamma').replace(/ε/g, 'epsilon').replace(/σ/g, 'sigma')
+  .replace(/α/g, 'alpha').replace(/β/g, 'beta').replace(/γ/g, 'gamma').replace(/ε/g, 'epsilon').replace(/σ/g, 'sigma').replace(/Σ(?=[a-z])/g, 'Sigma ').replace(/Σ/g, 'Sigma').replace(/\|([a-z])\|/g, 'the length of $1')
   .replace(/Φ/g, 'Phi').replace(/θ/g, 'theta').replace(/μ/g, 'mu').replace(/λ/g, 'lambda').replace(/η/g, 'eta')
   .replace(/−(?=\d)/g, 'minus ').replace(/−/g, ' minus ').replace(/°/g, ' degrees').replace(/%/g, ' percent')
   .replace(/¼/g, 'a quarter').replace(/½/g, 'a half').replace(/\s=\s/g, ' equals ').replace(/…/g, '...')
