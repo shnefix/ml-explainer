@@ -67,3 +67,8 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - Parallel headless Chromes under software WebGL sometimes drop a screenshot. `beats.sh` uses one browser and shoots beats one after another (about 50 s for 30 beats; launching a browser per beat took about 2.5 min).
 - A screenshot taken less than ~0.6 s after a beat change can catch the caption mid-fade. `beats.sh` waits 0.9 s; lint waits 0.45 s before measuring.
 - No manim, ffmpeg or LaTeX is installed. The user chose the HTML player over MP4.
+
+## From the tokenization build (user-reported)
+- **SVG text ran off a drawn object.** The faded continuation lines on the book page were wrapped longer than the paragraph and spilled past the paper. Lint only checks HTML labels; for any text drawn inside a stage object, check its `getBBox()` against the object in a probe.
+- **The code panel covered the scene.** Opening C used to overlay the stage. The engine now narrows the stage beside it on wide screens (`body.codeopen`); keep topic cards on the left so they stay clear of it, and shoot one pass with the panel open.
+- **A cut-off sliver of an off-camera object reads as a glitch.** Hide objects that a close camera would crop (opacity 0), and bring them back when the camera returns.

@@ -96,6 +96,10 @@ body.nobar #barshow{display:flex}
   background:rgba(10,12,16,.95);border:1px solid var(--line);border-radius:12px;padding:16px;
   transform:translateX(calc(100% + 24px));transition:transform .35s ease;overflow:auto}
 #code.open{transform:none}
+@media (min-width:900px){ #code{width:min(460px,calc(40vw - 32px))}
+  body.codeopen #stage{width:calc(100% - min(492px,40vw)) !important}
+  body.codeopen #caption{left:calc((100% - min(492px,40vw)) / 2);width:min(880px,calc(100% - min(492px,40vw) - 32px))}
+  body.codeopen .card:not(#predict){max-width:min(420px,calc(100vw - min(492px,40vw) - 32px))} }
 #code h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 #code p{color:var(--dim);font-size:13px;margin:0 0 10px}
 #code pre{margin:0;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre;color:#d7dae0}

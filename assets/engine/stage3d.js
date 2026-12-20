@@ -75,7 +75,8 @@ const projV = new THREE.Vector3();
 function labelScreen(p) {
   projV.copy(p).project(camera);
   if (projV.z > 1) return null;
-  return { x: (projV.x + 1) / 2 * innerWidth, y: (1 - projV.y) / 2 * innerHeight };
+  const w = canvas.clientWidth || innerWidth;   // the canvas narrows while the code panel is open
+  return { x: (projV.x + 1) / 2 * w, y: (1 - projV.y) / 2 * innerHeight };
 }
 
 /* picking: ray from a pointer event */
@@ -86,7 +87,7 @@ function pick(e) {
 }
 
 function stageResize() {
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const w = canvas.clientWidth || innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   camera.fov = w < h ? 58 : 42; camera.updateProjectionMatrix();
 }
 function stageRender() { renderer.render(scene, camera); }

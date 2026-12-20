@@ -37,7 +37,9 @@ $('play').onclick = () => { if (t >= TOTAL - 0.05) seek(0); setPlaying(!playing)
 $('next').onclick = () => gotoBeat(beatAt(t) + 1);
 $('prev').onclick = () => { const i = beatAt(t); gotoBeat(t - starts[i] > 1.5 ? i : i - 1); };
 $('speed').onchange = e => speed = +e.target.value;
-$('codebtn').onclick = () => { $('code').classList.toggle('open'); $('codebtn').classList.toggle('on'); };
+// the code panel never covers the scene: on wide screens the stage narrows to the space beside it (phones: it overlays)
+$('codebtn').onclick = () => { const o = $('code').classList.toggle('open'); $('codebtn').classList.toggle('on', o);
+  document.body.classList.toggle('codeopen', o); stageResize(); };
 $('viewbtn').onclick = () => resetView();
 // transcript on/off: remembered per viewer (storage can be blocked: then it just resets on reload)
 const store = { get(k) { try { return localStorage.getItem('mlx.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('mlx.' + k, v); } catch {} } };

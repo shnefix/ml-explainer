@@ -115,6 +115,10 @@ body.nobar #barshow{display:flex}
   background:rgba(10,12,16,.95);border:1px solid var(--line);border-radius:12px;padding:16px;
   transform:translateX(calc(100% + 24px));transition:transform .35s ease;overflow:auto}
 #code.open{transform:none}
+@media (min-width:900px){ #code{width:min(460px,calc(40vw - 32px))}
+  body.codeopen #stage{width:calc(100% - min(492px,40vw)) !important}
+  body.codeopen #caption{left:calc((100% - min(492px,40vw)) / 2);width:min(880px,calc(100% - min(492px,40vw) - 32px))}
+  body.codeopen .card:not(#predict){max-width:min(420px,calc(100vw - min(492px,40vw) - 32px))} }
 #code h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 #code p{color:var(--dim);font-size:13px;margin:0 0 10px}
 #code pre{margin:0;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre;color:#d7dae0}
@@ -658,7 +662,8 @@ const projV = new THREE.Vector3();
 function labelScreen(p) {
   projV.copy(p).project(camera);
   if (projV.z > 1) return null;
-  return { x: (projV.x + 1) / 2 * innerWidth, y: (1 - projV.y) / 2 * innerHeight };
+  const w = canvas.clientWidth || innerWidth;   // the canvas narrows while the code panel is open
+  return { x: (projV.x + 1) / 2 * w, y: (1 - projV.y) / 2 * innerHeight };
 }
 
 /* picking: ray from a pointer event */
@@ -669,7 +674,7 @@ function pick(e) {
 }
 
 function stageResize() {
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const w = canvas.clientWidth || innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   camera.fov = w < h ? 58 : 42; camera.updateProjectionMatrix();
 }
 function stageRender() { renderer.render(scene, camera); }
@@ -1033,7 +1038,9 @@ $('play').onclick = () => { if (t >= TOTAL - 0.05) seek(0); setPlaying(!playing)
 $('next').onclick = () => gotoBeat(beatAt(t) + 1);
 $('prev').onclick = () => { const i = beatAt(t); gotoBeat(t - starts[i] > 1.5 ? i : i - 1); };
 $('speed').onchange = e => speed = +e.target.value;
-$('codebtn').onclick = () => { $('code').classList.toggle('open'); $('codebtn').classList.toggle('on'); };
+// the code panel never covers the scene: on wide screens the stage narrows to the space beside it (phones: it overlays)
+$('codebtn').onclick = () => { const o = $('code').classList.toggle('open'); $('codebtn').classList.toggle('on', o);
+  document.body.classList.toggle('codeopen', o); stageResize(); };
 $('viewbtn').onclick = () => resetView();
 // transcript on/off: remembered per viewer (storage can be blocked: then it just resets on reload)
 const store = { get(k) { try { return localStorage.getItem('mlx.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('mlx.' + k, v); } catch {} } };
