@@ -47,6 +47,7 @@ const speak = s => s
   .replace(/√\s*\(/g, ' the square root of (').replace(/(\w)\s*\+\s*(\w)/g, '$1 plus $2').replace(/\/\s*2\b/g, ' over 2')
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, ' and ').replace(/&lt;/g, ' less than ').replace(/&gt;/g, ' greater than ')
   .replace(/(\d)\.0+(?!\d)/g, '$1').replace(/(\d\.\d*?[1-9])0+(?!\d)/g, '$1')        // 45.0 → 45, 1.30 → 1.3
+  .replace(/␣/g, ' space ').replace(/\[UNK\]/g, ' U N K ')
   .replace(/−∞/g, ' minus infinity ').replace(/∞/g, ' infinity ')
   .replace(/(\d)\s*×\s*(\d)/g, '$1 by $2').replace(/×/g, ' times ')
   .replace(/÷\s*/g, ' divided by ').replace(/√\s*(\w+)/g, ' root $1 ')
