@@ -73,6 +73,8 @@ Score each dimension 0, 1 or 2 by reading the player (captions, screenshots, pla
 | **relevance**: practical relevance | none, or a list of buzzwords | named connections without the why | 1–3 connections that explain why the topic matters in real systems |
 | **retention**: support for remembering | no companion, or recognition-only questions | recall present but shallow, or cards trivial or too many | retrieval and reconstruction questions across ≥ 4 kinds; 6–15 conceptual, self-contained cards; a mental model worth memorising |
 
+**Understanding checks (pass/fail, after the rubric).** From `instructional-design.md`: the teaching map's objectives each have a beat or a companion exercise that tests them; every algorithmic choice shows candidates, criterion, selection and stop; every predict option has a why; the code panel is labelled and synced on the worked example; the ending has a transfer example and a check; the two-reader self-review is written down with no open "no". A fail here is fixed before delivery even with a high rubric total.
+
 **Reading the total (out of 18):** 16–18 is ready. 12–15: fix the 0s and 1s before delivering. Under 12, rethink the plan sheet. A 0 on **concept**, **numbers** or **accuracy** blocks delivery whatever the total.
 
 **Visual quality is not on this rubric.** It's a technical layer measured by `frame.mjs` and screenshots. A beautiful frame earns nothing here unless it serves one of the nine dimensions.

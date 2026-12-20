@@ -72,3 +72,10 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - **SVG text ran off a drawn object.** The faded continuation lines on the book page were wrapped longer than the paragraph and spilled past the paper. Lint only checks HTML labels; for any text drawn inside a stage object, check its `getBBox()` against the object in a probe.
 - **The code panel covered the scene.** Opening C used to overlay the stage. The engine now narrows the stage beside it on wide screens (`body.codeopen`); keep topic cards on the left so they stay clear of it, and shoot one pass with the panel open.
 - **A cut-off sliver of an off-camera object reads as a glitch.** Hide objects that a close camera would crop (opacity 0), and bring them back when the camera returns.
+
+## From the tokenization understanding pass
+- **A good-looking explainer still left gaps.** v1 showed *that* pairs merge by rank but never where ranks come from (training), never showed the losing candidates, and stopped at "six IDs" as if the ID were the meaning. Fix pattern: a training-vs-inference chapter, every candidate drawn with its rank (✗ when absent), and an ID → embedding-row beat with real weights.
+- **Predicts without whys teach only the right answer.** Give every option a `why`; use `retry` on 3+ options.
+- **Python heredocs and KaTeX escapes:** `\;` written through an unquoted Python string becomes `\;`, and in a JS template literal that is just `;` (it rendered "(a*, b*); =;"). Use `\\ ` or `\\quad`, write fix scripts with quoted heredocs, and look at the lab screenshot.
+- **New `ALT`-style specs must carry every field the renderer reads** (a missing `notes` array crashed the frame loop only on that beat; the probe's per-beat seek found it).
+- **Portrait camera mapping:** a scene that spans the whole world (the concept map) needs its own portrait framing in `scriptedCam`.

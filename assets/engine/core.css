@@ -37,6 +37,7 @@ button{font:inherit;color:inherit}
 .opt.right{border-color:#83C167;background:rgba(131,193,103,.12)}
 .opt.wrong{border-color:var(--loss);background:rgba(252,98,85,.10)}
 .opt:disabled{cursor:default}
+.opt .why{display:block;margin-top:5px;font-size:13px;color:var(--dim);line-height:1.4}
 .fb{margin-top:10px;color:var(--dim);min-height:1em}
 .btn{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
 .btn:hover{background:rgba(255,255,255,.13)}
@@ -103,6 +104,12 @@ body.nobar #barshow{display:flex}
 #code h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 #code p{color:var(--dim);font-size:13px;margin:0 0 10px}
 #code pre{margin:0;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre;color:#d7dae0}
+#code .ln{display:block;padding:0 6px;margin:0 -6px;border-radius:4px}
+#code .ln.hot{background:rgba(244,211,69,.13);box-shadow:inset 3px 0 0 var(--grad)}
+#code .kind{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-right:6px;color:var(--fg)}
+#codevars{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;font:12.5px/1.6 "JetBrains Mono",monospace}
+#codevars:empty{display:none}
+#codevars b{color:var(--grad);font-weight:500}
 #code .cm{color:#6b7480} #code .kw{color:#c792ea} #code .nu{color:#f78c6c}
 
 #tooltip{position:fixed;pointer-events:none;background:rgba(10,12,16,.95);border:1px solid var(--line);border-radius:8px;

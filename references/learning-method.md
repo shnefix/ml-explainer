@@ -80,6 +80,7 @@ A beat may carry an optional `role` that names the learning move it makes. The e
 | `'derive'` | shows one step of the derivation: an arithmetic line, a chain-rule link, the curvature fact |
 | `'transfer'` | changes an essential aspect of the example and shows the mechanism behave differently, or the same, for a stated reason |
 | `'limit'` | shows a failure, a counterexample or where an assumption breaks |
+| `'check'` | the mastery check at the end: a predict that needs reasoning about the mechanism on a new case, not recall (`instructional-design.md` § 10) |
 
 ```js
 { ch: 2, set: { sliceWOp: 1, cam: V.sliceW }, role: 'bridge', cap: () => `Freeze b and vary only w…` },

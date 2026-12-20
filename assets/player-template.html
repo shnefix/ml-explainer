@@ -56,6 +56,7 @@ button{font:inherit;color:inherit}
 .opt.right{border-color:#83C167;background:rgba(131,193,103,.12)}
 .opt.wrong{border-color:var(--loss);background:rgba(252,98,85,.10)}
 .opt:disabled{cursor:default}
+.opt .why{display:block;margin-top:5px;font-size:13px;color:var(--dim);line-height:1.4}
 .fb{margin-top:10px;color:var(--dim);min-height:1em}
 .btn{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
 .btn:hover{background:rgba(255,255,255,.13)}
@@ -122,6 +123,12 @@ body.nobar #barshow{display:flex}
 #code h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 #code p{color:var(--dim);font-size:13px;margin:0 0 10px}
 #code pre{margin:0;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre;color:#d7dae0}
+#code .ln{display:block;padding:0 6px;margin:0 -6px;border-radius:4px}
+#code .ln.hot{background:rgba(244,211,69,.13);box-shadow:inset 3px 0 0 var(--grad)}
+#code .kind{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-right:6px;color:var(--fg)}
+#codevars{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;font:12.5px/1.6 "JetBrains Mono",monospace}
+#codevars:empty{display:none}
+#codevars b{color:var(--grad);font-weight:500}
 #code .cm{color:#6b7480} #code .kw{color:#c792ea} #code .nu{color:#f78c6c}
 
 #tooltip{position:fixed;pointer-events:none;background:rgba(10,12,16,.95);border:1px solid var(--line);border-radius:8px;
@@ -283,7 +290,7 @@ b.cw,b.cb,b.cl,b.cg,b.cs{font-weight:600}
 <!-- @engine:chrome -->
   <!-- ml-explainer engine HTML: caption, code panel, control bar. Edit here, then run scripts/sync-engine.mjs. -->
   <div id="predict" class="card"></div>
-  <aside id="code" aria-label="Code for this scene"><h4>The code for this scene</h4><p id="codenote"></p><pre id="codepre"></pre></aside>
+  <aside id="code" aria-label="Code for this scene"><h4>The code for this scene</h4><p id="codenote"></p><pre id="codepre"></pre><div id="codevars" aria-label="Variables at this step"></div></aside>
   <div id="caption" aria-live="polite"><div id="chapname"></div><div id="captext"></div></div>
   <a id="nextep" class="btn primary" href="#">Next episode ▸</a>
   <div id="err"></div>
@@ -1039,8 +1046,9 @@ $('next').onclick = () => gotoBeat(beatAt(t) + 1);
 $('prev').onclick = () => { const i = beatAt(t); gotoBeat(t - starts[i] > 1.5 ? i : i - 1); };
 $('speed').onchange = e => speed = +e.target.value;
 // the code panel never covers the scene: on wide screens the stage narrows to the space beside it (phones: it overlays)
-$('codebtn').onclick = () => { const o = $('code').classList.toggle('open'); $('codebtn').classList.toggle('on', o);
-  document.body.classList.toggle('codeopen', o); stageResize(); };
+function setCode(o) { $('code').classList.toggle('open', o); $('codebtn').classList.toggle('on', o); document.body.classList.toggle('codeopen', o); stageResize(); }
+let codeByViewer = false;   // once the viewer toggles the panel, beats stop opening/closing it
+$('codebtn').onclick = () => { codeByViewer = true; setCode(!$('code').classList.contains('open')); };
 $('viewbtn').onclick = () => resetView();
 // transcript on/off: remembered per viewer (storage can be blocked: then it just resets on reload)
 const store = { get(k) { try { return localStorage.getItem('mlx.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('mlx.' + k, v); } catch {} } };
@@ -1120,14 +1128,26 @@ $('barshow').onclick = () => toggleBar(false);
 try { if (localStorage.getItem('mlx-nobar') === '1') document.body.classList.add('nobar'); } catch (_) {}
 if ($('tnext')) $('tnext').onclick = () => { gotoBeat(beatAt(t) + 1); setPlaying(true); };
 
-// pause-and-predict: the beat with `predict` asks; the next beat answers
+// pause-and-predict: the beat with `predict` asks; the next beat answers.
+// predict = { q, options, correct, explain, whys?: [why per option], retry?: true }
+//   whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
+//   retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
+const tried = new Map();         // beat index → wrong options already picked (retry mode)
+const val = x => typeof x === 'function' ? x() : x;
 function renderPredict(i) {
-  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i);
-  el.innerHTML = `<div class="q">${p.q}</div><div class="opts">${p.options.map((o, j) =>
-    `<button class="opt ${ans !== undefined ? (j === p.correct ? 'right' : (j === ans ? 'wrong' : '')) : ''}" data-j="${j}" ${ans !== undefined ? 'disabled' : ''}>${o}</button>`).join('')}</div>
-    <div class="fb">${ans !== undefined ? (ans === p.correct ? '✓ ' : 'Not quite. ') + p.explain : 'Pick one. The video waits for you.'}</div>
-    ${ans !== undefined ? '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>' : ''}`;
-  el.querySelectorAll('.opt').forEach(btn => btn.onclick = () => { answered.set(i, +btn.dataset.j); renderPredict(i); });
+  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [];
+  const whys = p.whys ? p.whys.map(val) : null, done = ans !== undefined;
+  el.innerHTML = `<div class="q">${val(p.q)}</div><div class="opts">${p.options.map((o, j) => {
+      const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
+      const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
+      return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
+    <div class="fb">${done ? (ans === p.correct ? '✓ ' : 'The answer: ') + val(p.explain)
+      : wrong.length ? 'Not quite. Read why, then pick again.' : 'Pick one. The video waits for you.'}</div>
+    ${done ? '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>' : ''}`;
+  el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
+    const j = +btn.dataset.j;
+    if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
+    answered.set(i, j); renderPredict(i); });
   const pc = $('pcont'); if (pc) pc.onclick = () => { gotoBeat(i + 1); setPlaying(true); };
 }
 
@@ -1138,8 +1158,18 @@ function onBeatChange(i) {
   const put = () => { capEl.innerHTML = typeof b.cap === 'function' ? b.cap() : b.cap; capEl.classList.remove('fade'); };
   if (lastBeat === -1 || REDUCED) put(); else { capEl.classList.add('fade'); setTimeout(put, 220); }
   chapEl.textContent = i === 0 ? '' : `${b.ch + 1} · ${CHAPTERS[b.ch]}`;
+  // code walkthrough: CODE[key] = [title, source, { kind: 'library' | 'educational' | 'pseudo', note }?]
+  // a beat can highlight lines (lines: 4 or [4, 6], 1-based), show variables (vars: () => ({ name: value })) and open/close the panel (codeOpen)
   const code = CODE[b.code || codeFor(i)];
-  if (code) { $('codenote').textContent = code[0]; $('codepre').innerHTML = hl(code[1]); }
+  if (code) {
+    const meta = code[2] || {}, KIND = { library: 'real library', educational: 'educational implementation', pseudo: 'pseudocode' };
+    $('codenote').innerHTML = (meta.kind ? `<span class="kind">${KIND[meta.kind] || meta.kind}</span>` : '') + code[0] + (meta.note ? `<br><span style="font-size:12px">${meta.note}</span>` : '');
+    const hot = b.lines == null ? [] : Array.isArray(b.lines) ? b.lines : [b.lines], lo = hot[0], hi = hot.length > 1 ? hot[1] : hot[0];
+    $('codepre').innerHTML = hl(code[1]).split('\n').map((l, n) => `<span class="ln${lo && n + 1 >= lo && n + 1 <= hi ? ' hot' : ''}">${l || ' '}</span>`).join('');
+    const v = b.vars ? b.vars() : null;
+    $('codevars').innerHTML = v ? Object.entries(v).map(([k, x]) => `<div><b>${k}</b> = ${String(x).replace(/</g, '&lt;')}</div>`).join('') : '';
+  }
+  if (b.codeOpen !== undefined && !codeByViewer && innerWidth >= 900) setCode(!!b.codeOpen);
   if (b.predict) renderPredict(i);
   if (b.tweak) { userAnimStart = performance.now(); if (typeof rerunUser === 'function') rerunUser(); }
   segEls.forEach((s, c) => s.classList.toggle('cur', c === b.ch));
@@ -1288,19 +1318,26 @@ const TEST = { PATHS, CONFIG };   // extra data for probe checks on window.__gd
    FORMULA = { sub, tex, terms: { id: { color, what, why? } }, steps: [ { tex, op, why } ], pad?(S, svg, f) }
      tex/steps[].tex may use  \term{id}{…}  (a symbol linked to terms[id]),  \ev{…}  (the part being evaluated, yellow)
      and  \res{…}  (the result just produced, orange). Every step needs `why`: the rule that makes the step valid.
-   State:  fl 0→1 enter, 1→0 exit (a wipe; the stage is hidden while fl = 1) · flFocus 'q' or 'q,k' (others dim) ·
+   Optional: sets: { name: steps } for variations (phase F: change the input, solve again); state flSet picks one ('' = steps).
+   State:  flEq 0→1 the formula itself (default 1; 0 lets phase A open on intuition, before any notation) ·
+           fl 0→1 enter, 1→0 exit (a wipe; the stage is hidden while fl = 1) · flFocus 'q' or 'q,k' (others dim) ·
            flStep 0…steps.length (rows of the worked example; fractional = the row arriving) · flPad 0→1 the intuition pad.
    Edit here, then run scripts/sync-engine.mjs. */
 const FL = typeof FORMULA !== 'undefined' && document.getElementById('mlab') ? FORMULA : null;
 const flTex = s => s.replace(/\\term\{(\w+)\}\{/g, '\\htmlClass{ft ft-$1}{').replace(/\\ev\{/g, '\\htmlClass{fev}{').replace(/\\res\{/g, '\\htmlClass{fres}{');
 const flRender = s => window.katex ? katex.renderToString(flTex(s), { throwOnError: false, trust: true, strict: 'ignore', displayMode: true }) : s;
-let flFocusNow = null, flRowsNow = -1;
+let flFocusNow = null, flRowsNow = -1, flSetNow = null;
 if (FL) {
   $('mlabsub').textContent = FL.sub || '';
   $('mlabeq').innerHTML = flRender(FL.tex);
   for (const id in FL.terms) document.querySelectorAll(`#mlab .ft-${id}`).forEach(e => e.style.setProperty('--tc', FL.terms[id].color || 'var(--grad)'));
-  $('mlabsteps').innerHTML = (FL.steps || []).map((s, k) =>
-    `<li data-k="${k}"><span class="n">${k + 1}</span><div class="ex">${flRender(s.tex)}</div><div class="op">${s.op || ''}</div><div class="why">${s.why || ''}</div></li>`).join('');
+  renderFlSteps('');
+}
+function renderFlSteps(name) {
+  flSetNow = name; flRowsNow = -1;
+  const steps = (name && FL.sets && FL.sets[name]) || FL.steps || [];
+  $('mlabsteps').innerHTML = steps.map((s, k) =>
+    `<li data-k="${k}"><span class="n">${k + 1}</span><div class="ex">${flRender(typeof s.tex === 'function' ? s.tex() : s.tex)}</div><div class="op">${s.op || ''}</div><div class="why">${s.why || ''}</div></li>`).join('');
   // the steps' own \term{} symbols keep their colours too
   for (const id in FL.terms) document.querySelectorAll(`#mlabsteps .ft-${id}`).forEach(e => e.style.setProperty('--tc', FL.terms[id].color || 'var(--grad)'));
 }
@@ -1311,6 +1348,8 @@ function applyFormula(S) {
   // entering is a door: the lab wipes open from the centre line, then its contents settle
   el.style.clipPath = `inset(${(1 - e) * 50}% 0 ${(1 - e) * 50}% 0)`;
   el.style.setProperty('--in', clamp((f - 0.5) * 2, 0, 1));
+  if ((S.flSet || '') !== flSetNow) renderFlSteps(S.flSet || '');
+  $('mlabeq').style.visibility = (S.flEq ?? 1) > 0.01 ? '' : 'hidden'; $('mlabeq').style.opacity = clamp(S.flEq ?? 1, 0, 1) * clamp((f - 0.5) * 2, 0, 1);
   const focus = S.flFocus || '';
   if (focus !== flFocusNow) {
     flFocusNow = focus; const on = new Set(focus.split(',').map(s => s.trim()).filter(Boolean));
@@ -1321,7 +1360,7 @@ function applyFormula(S) {
     setOp($('mlabnote'), notes.length ? 1 : 0);
   }
   // worked example: earlier rows stay up (dimmed) so every intermediate value is still visible; the newest row is lit
-  const st = clamp(S.flStep ?? 0, 0, (FL.steps || []).length), rows = $('mlabsteps').children, cur = Math.ceil(st - 0.001) - 1;
+  const st = clamp(S.flStep ?? 0, 0, $('mlabsteps').children.length), rows = $('mlabsteps').children, cur = Math.ceil(st - 0.001) - 1;
   for (let k = 0; k < rows.length; k++) {
     const o = clamp(st - k, 0, 1), r = rows[k];
     r.style.opacity = o < 0.01 ? 0 : (k === cur ? o : 0.5);

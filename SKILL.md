@@ -34,6 +34,7 @@ An explainer is **one phenomenon, shown**: a full-screen player telling one stor
 
 | Read | When | For |
 |---|---|---|
+| `references/instructional-design.md` | **first, always, before the plan sheet** | the teaching map (objectives, components, dependencies, hard parts, misconceptions, distinctions); the example ladder; the decision pattern; narration that teaches; the ending; the two-reader self-review |
 | `references/style-guide.md` | **first, always** | the channel rules, the beat recipe, colours, the frame, captions, choosing the representation (§ 8) |
 | `references/learning-method.md` | **first, always** | the arc, the plan sheet, beat roles, transfer, real-system connections |
 | `references/visual-completeness.md` | **first, always** | mandatory: nothing essential unexplained visually; the audit table run on the script and the screenshots |
@@ -55,7 +56,9 @@ Scripts: `lint.mjs`, `beats.sh`, `frame.mjs`, `probe.mjs`, `companion.mjs` (chec
 ## Workflow
 
 ### 1. Plan (think before any code)
-Write the **plan sheet** (`learning-method.md` § 2), briefly. The core of it:
+First write the **teaching map** (`instructional-design.md` § 1): what the learner can *do* at the end, the components in dependency order, the hard parts, the misconceptions each wrong predict option will hold, the distinctions that must be on screen side by side (training vs inference, ID vs embedding…), the example ladder (intro, worked, contrast, edge, transfer) and the mastery check. Everything below is checked against it.
+
+Then write the **plan sheet** (`learning-method.md` § 2), briefly. The core of it:
 - **The phenomenon** in one sentence: what will the viewer *see happen*? ("A ball walks downhill on a loss surface using only the local slope, and the step size decides whether it crawls, bounces or explodes.")
 - **The question**, concrete and about the running example. **The running example**: a real, recognisable thing (a sentence on a page, an image, a few documents, a ball on a landscape), cut to the smallest instance that shows the whole thing. Say what the viewer will *watch happen to it*, input to output (style guide § 7). **The naive attempt** and how it fails.
 - **The representation and the hero.** Choose the simplest representation that accurately carries the structure (style guide § 8). That's 3D when a third axis carries a real quantity (a value as height, a data dimension, structure in space), which covers most ML topics; otherwise 2D, a grid, a graph or a timeline. Write down why. Name the hero: the one object that fills the stage, carries the key quantity as colour, and visibly moves (style guide § 5).
@@ -76,7 +79,7 @@ Follow the recipe in the style guide (question → naive attempt → build the m
 ### 4. Build from the template
 Copy `assets/player-template.html` (3D) or `assets/player-template-2d.html` (2D) to `ml-viz/<topic-slug>.html` (unless the user names a path). Follow the checklist in `engine.md` § 13: replace each [TOPIC] block, leave the `@engine` regions alone, delete overlays you don't use. Keep the colour meanings from the style guide. Every visible number must come from the simulation. Leave `dur` out to get reading time automatically.
 
-### 5. Verify the player (six layers; don't skip any)
+### 5. Verify the player (seven layers; don't skip any)
 Run from the project root (`S=.claude/skills/ml-explainer/scripts`):
 
 ```bash
@@ -97,6 +100,7 @@ c. **Visual:** open every `beat-NN.png` and the phone shots. Hunt for what lint 
 d. **Frame:** `frame.mjs` must PASS (on average ≥ 20% fill, ≥ 12% vivid colour, ≥ 8 change per beat; the quality bar scores 30% / 24% / 12.5). If it fails, fix the frame with a bigger hero, colour by value, a camera move or real motion, never decorative motion (`evaluation-guide.md` § 5).
 e. **Truth:** read `captions.txt` against the simulation, cut any number that only recites what's on screen (style guide § 6), and run the `scientific-accuracy.md` checklist: generalisations true beyond the example, simplifications labelled, assumptions stated.
 f. **Visual completeness:** re-run the `visual-completeness.md` audit against the screenshots: every caption's key nouns and verbs are visible in that beat's PNG, and the mechanism can be followed input → output from the pictures alone. Fix by adding or reordering beats.
+g. **Self-review, two readers** (`instructional-design.md` § 11): read the captions and screenshots once as a technical expert and once as a first-time learner, write the answers down, and fix every "no" by improving the teaching (a decision shown, a sharper caption, a better example) before adding beats.
 
 The desktop app's built-in browser pane has WebGL turned off, so don't use it to check 3D. Use the scripts.
 
@@ -129,7 +133,11 @@ xdg-open /home/claire/Documents/ml-viz/<concept-folder>/<slug>.html
 - **One running example, and it's a real thing**, from the first beat to the last, and in `lab.py` and the notes too. The viewer watches the process happen to it, every intermediate stage on screen, and new ideas return to it. An example that doesn't teach is decoration: cut it.
 - **Morph, don't replace.** At least one picture-to-formula morph, with shared colours. **No formula without its origin**: the derivation's spine is in the player and the full argument is in the notes.
 - **Hard central equations get the Math Formula lab; easy ones don't.** In the lab: the whole formula, then each term with what it does and why it's there, an intuition picture, a real case solved one justified step per beat, and an exit back into the mechanism. Never a lab for a trivial equation.
-- **Pause-and-predict** at the key decisions (2–3 per explainer), and **one tweak beat** whose verdict is computed.
+- **Pause-and-predict** at the key decisions (2–4 per explainer, counting the mastery check), each option with its own `why` naming the misconception, and **one tweak beat** whose verdict is computed, labelled as a real parameter or an educational knob.
+- **Show the decision, not just the result.** Every algorithmic choice is drawn as candidates → criterion value on each → selection → what changed → stopping condition, in full once (`instructional-design.md` § 5). Captions say *why*, not what moved.
+- **End with understanding, not with the last chapter:** a visual recap built from the stage's own objects, a new example run through the whole mechanism (`role: 'transfer'`), a reasoning question (`role: 'check'`), and the bridge to the next topic.
+- **Code is synced and labelled.** The panel says whether it's pseudocode, an educational implementation or the real library (`CODE[k][2].kind`), and mechanism beats highlight the executing lines with live variables (`engine.md` § 10).
+- **Keep the distinctions straight:** training vs inference, IDs vs embeddings, a model's specific behaviour vs the general rule, each analogy with its limit (`scientific-accuracy.md` § 3).
 - **Look like the video, not like slides.** One hero object fills the stage, coloured by value, and every beat changes the picture. `frame.mjs` passes, through the mechanism's own motion, never through decoration.
 - **Simplest accurate representation.** 3D when a third axis carries something real; otherwise 2D, a grid, a graph or a timeline, with the reason stated. Never imply a projection's true dimensionality.
 - **Nothing essential stays invisible.** Every concept, connection, operation and transformation the viewer needs is drawn, its encoding stated, built up one step at a time, and never captioned before it is on screen (`visual-completeness.md`).

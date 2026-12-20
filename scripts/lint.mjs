@@ -62,10 +62,12 @@ const SCRIPT = `
   g.setPlaying(false);
   const plain = c => String(typeof c === 'function' ? c() : c).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
   const beats = g.BEATS.map((b, i) => ({ i, ch: b.ch, dur: b.dur, T: b.T, code: b.code, tweak: !!b.tweak,
-    predict: b.predict ? { n: b.predict.options.length, correct: b.predict.correct } : null,
+    predict: b.predict ? { n: b.predict.options.length, correct: b.predict.correct, whys: b.predict.whys ? b.predict.whys.length : -1, retry: !!b.predict.retry } : null,
+    lines: b.lines ?? null, vars: typeof b.vars === 'function',
     role: b.role || null,
     capFn: typeof b.cap === 'function', cap: plain(b.cap), setKeys: Object.keys(b.set || {}) }));
-  const info = { beats, chapters: g.CHAPTERS, defaults: Object.keys(g.DEFAULTS || {}), code: Object.keys(g.CODE || {}) };
+  const info = { beats, chapters: g.CHAPTERS, defaults: Object.keys(g.DEFAULTS || {}), code: Object.keys(g.CODE || {}),
+    codeMeta: Object.fromEntries(Object.entries(g.CODE || {}).map(([k, v]) => [k, { n: String(v[1] || '').split(String.fromCharCode(10)).length, kind: (v[2] || {}).kind || null }])) };
   if (g.FORMULA) { const F = g.FORMULA, end = i => g.stateAt(g.starts[i] + g.BEATS[i].T + 0.01);
     info.formula = { hasEl: !!document.getElementById('mlab'), terms: Object.fromEntries(Object.entries(F.terms || {}).map(([k, v]) => [k, { what: !!v.what, color: !!v.color }])),
       steps: (F.steps || []).map(st => ({ why: !!(st.why && String(st.why).trim()), op: !!st.op, tex: st.tex || '' })),
@@ -112,12 +114,14 @@ if (!g || g.noHook) E('window.__gd test hook missing: keep the engine loop block
 else {
   const D = new Set(g.defaults), C = new Set(g.code);
   const predicts = g.beats.filter(b => b.predict), tweaks = g.beats.filter(b => b.tweak);
-  if (predicts.length < 2 || predicts.length > 3) W(`${predicts.length} pause-and-predict beats (aim for 2–3)`);
+  if (predicts.length < 2 || predicts.length > 4) W(`${predicts.length} pause-and-predict beats (aim for 2–4, including the mastery check)`);
+  if (!g.beats.some(b => b.role === 'transfer' || b.role === 'check')) W('no transfer or check beat: the ending should run a new example and ask a reasoning question (instructional-design.md § 10)');
+  for (const [k, m] of Object.entries(g.codeMeta || {})) if (m.kind && !['library', 'educational', 'pseudo'].includes(m.kind)) E(`CODE.${k}: kind "${m.kind}" is not library / educational / pseudo`);
   if (tweaks.length !== 1) E(`${tweaks.length} tweak beats (need exactly 1)`);
-  const ROLES = ['bridge', 'derive', 'transfer', 'limit'];
+  const ROLES = ['bridge', 'derive', 'transfer', 'limit', 'check'];
   const bridges = g.beats.filter(b => b.role === 'bridge').length;
   if (bridges > 3) W(`${bridges} bridge beats (max 3: a prerequisite that needs more deserves its own episode, prerequisites.md § 3)`);
-  const usedCh = new Set();
+  const usedCh = new Set(); let curCode = null;
   for (const b of g.beats) {
     usedCh.add(b.ch);
     for (const k of b.setKeys) if (!D.has(k)) E(`beat ${b.i}: sets "${k}", which is not in DEFAULTS (it will jump instead of animating, and scrubbing breaks)`);
@@ -125,6 +129,11 @@ else {
     if (!(b.ch >= 0 && b.ch < g.chapters.length)) E(`beat ${b.i}: chapter ${b.ch} out of range`);
     if (b.predict && !(b.predict.correct >= 0 && b.predict.correct < b.predict.n)) E(`beat ${b.i}: predict.correct = ${b.predict.correct} is not one of its ${b.predict.n} options`);
     if (b.predict && b.predict.n < 2) E(`beat ${b.i}: predict needs at least 2 options`);
+    if (b.predict && b.predict.whys >= 0 && b.predict.whys !== b.predict.n) E(`beat ${b.i}: predict.whys has ${b.predict.whys} entries for ${b.predict.n} options`);
+    if (b.predict && b.predict.retry && b.predict.whys < 0) E(`beat ${b.i}: predict.retry needs whys (the first wrong pick shows its why)`);
+    if (b.code) curCode = b.code;
+    if (b.lines != null) { const L = [].concat(b.lines), key = curCode || g.code[0], m = g.codeMeta[key];
+      if (m && L.some(x => !(x >= 1 && x <= m.n))) E(`beat ${b.i}: lines ${JSON.stringify(b.lines)} outside CODE.${key} (1–${m.n})`); }
     if (b.role && !ROLES.includes(b.role)) E(`beat ${b.i}: role "${b.role}" is not one of ${ROLES.join(' / ')} (learning-method.md § 3)`);
     if (b.i === 0) continue;   // title card
     const n = b.cap.length;

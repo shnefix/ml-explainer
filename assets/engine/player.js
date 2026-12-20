@@ -38,8 +38,9 @@ $('next').onclick = () => gotoBeat(beatAt(t) + 1);
 $('prev').onclick = () => { const i = beatAt(t); gotoBeat(t - starts[i] > 1.5 ? i : i - 1); };
 $('speed').onchange = e => speed = +e.target.value;
 // the code panel never covers the scene: on wide screens the stage narrows to the space beside it (phones: it overlays)
-$('codebtn').onclick = () => { const o = $('code').classList.toggle('open'); $('codebtn').classList.toggle('on', o);
-  document.body.classList.toggle('codeopen', o); stageResize(); };
+function setCode(o) { $('code').classList.toggle('open', o); $('codebtn').classList.toggle('on', o); document.body.classList.toggle('codeopen', o); stageResize(); }
+let codeByViewer = false;   // once the viewer toggles the panel, beats stop opening/closing it
+$('codebtn').onclick = () => { codeByViewer = true; setCode(!$('code').classList.contains('open')); };
 $('viewbtn').onclick = () => resetView();
 // transcript on/off: remembered per viewer (storage can be blocked: then it just resets on reload)
 const store = { get(k) { try { return localStorage.getItem('mlx.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('mlx.' + k, v); } catch {} } };
@@ -119,14 +120,26 @@ $('barshow').onclick = () => toggleBar(false);
 try { if (localStorage.getItem('mlx-nobar') === '1') document.body.classList.add('nobar'); } catch (_) {}
 if ($('tnext')) $('tnext').onclick = () => { gotoBeat(beatAt(t) + 1); setPlaying(true); };
 
-// pause-and-predict: the beat with `predict` asks; the next beat answers
+// pause-and-predict: the beat with `predict` asks; the next beat answers.
+// predict = { q, options, correct, explain, whys?: [why per option], retry?: true }
+//   whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
+//   retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
+const tried = new Map();         // beat index → wrong options already picked (retry mode)
+const val = x => typeof x === 'function' ? x() : x;
 function renderPredict(i) {
-  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i);
-  el.innerHTML = `<div class="q">${p.q}</div><div class="opts">${p.options.map((o, j) =>
-    `<button class="opt ${ans !== undefined ? (j === p.correct ? 'right' : (j === ans ? 'wrong' : '')) : ''}" data-j="${j}" ${ans !== undefined ? 'disabled' : ''}>${o}</button>`).join('')}</div>
-    <div class="fb">${ans !== undefined ? (ans === p.correct ? '✓ ' : 'Not quite. ') + p.explain : 'Pick one. The video waits for you.'}</div>
-    ${ans !== undefined ? '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>' : ''}`;
-  el.querySelectorAll('.opt').forEach(btn => btn.onclick = () => { answered.set(i, +btn.dataset.j); renderPredict(i); });
+  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [];
+  const whys = p.whys ? p.whys.map(val) : null, done = ans !== undefined;
+  el.innerHTML = `<div class="q">${val(p.q)}</div><div class="opts">${p.options.map((o, j) => {
+      const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
+      const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
+      return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
+    <div class="fb">${done ? (ans === p.correct ? '✓ ' : 'The answer: ') + val(p.explain)
+      : wrong.length ? 'Not quite. Read why, then pick again.' : 'Pick one. The video waits for you.'}</div>
+    ${done ? '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>' : ''}`;
+  el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
+    const j = +btn.dataset.j;
+    if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
+    answered.set(i, j); renderPredict(i); });
   const pc = $('pcont'); if (pc) pc.onclick = () => { gotoBeat(i + 1); setPlaying(true); };
 }
 
@@ -137,8 +150,18 @@ function onBeatChange(i) {
   const put = () => { capEl.innerHTML = typeof b.cap === 'function' ? b.cap() : b.cap; capEl.classList.remove('fade'); };
   if (lastBeat === -1 || REDUCED) put(); else { capEl.classList.add('fade'); setTimeout(put, 220); }
   chapEl.textContent = i === 0 ? '' : `${b.ch + 1} · ${CHAPTERS[b.ch]}`;
+  // code walkthrough: CODE[key] = [title, source, { kind: 'library' | 'educational' | 'pseudo', note }?]
+  // a beat can highlight lines (lines: 4 or [4, 6], 1-based), show variables (vars: () => ({ name: value })) and open/close the panel (codeOpen)
   const code = CODE[b.code || codeFor(i)];
-  if (code) { $('codenote').textContent = code[0]; $('codepre').innerHTML = hl(code[1]); }
+  if (code) {
+    const meta = code[2] || {}, KIND = { library: 'real library', educational: 'educational implementation', pseudo: 'pseudocode' };
+    $('codenote').innerHTML = (meta.kind ? `<span class="kind">${KIND[meta.kind] || meta.kind}</span>` : '') + code[0] + (meta.note ? `<br><span style="font-size:12px">${meta.note}</span>` : '');
+    const hot = b.lines == null ? [] : Array.isArray(b.lines) ? b.lines : [b.lines], lo = hot[0], hi = hot.length > 1 ? hot[1] : hot[0];
+    $('codepre').innerHTML = hl(code[1]).split('\n').map((l, n) => `<span class="ln${lo && n + 1 >= lo && n + 1 <= hi ? ' hot' : ''}">${l || ' '}</span>`).join('');
+    const v = b.vars ? b.vars() : null;
+    $('codevars').innerHTML = v ? Object.entries(v).map(([k, x]) => `<div><b>${k}</b> = ${String(x).replace(/</g, '&lt;')}</div>`).join('') : '';
+  }
+  if (b.codeOpen !== undefined && !codeByViewer && innerWidth >= 900) setCode(!!b.codeOpen);
   if (b.predict) renderPredict(i);
   if (b.tweak) { userAnimStart = performance.now(); if (typeof rerunUser === 'function') rerunUser(); }
   segEls.forEach((s, c) => s.classList.toggle('cur', c === b.ch));

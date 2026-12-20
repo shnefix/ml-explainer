@@ -164,7 +164,7 @@ else {
 /* ---------- roles ---------- */
 area('roles');
 if (P) {
-  const ROLES = ['bridge', 'derive', 'transfer', 'limit'];
+  const ROLES = ['bridge', 'derive', 'transfer', 'limit', 'check'];
   const counts = Object.fromEntries(ROLES.map(r => [r, P.roles.filter(x => x === r).length]));
   area('roles').info = counts;
   P.roles.forEach((r, k) => { if (r && !ROLES.includes(r)) E('roles', `beat ${k}: unknown role "${r}" (use ${ROLES.join(' / ')})`); });

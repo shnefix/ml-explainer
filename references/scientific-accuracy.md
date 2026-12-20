@@ -55,6 +55,13 @@ Every visual element is one of four kinds. When it isn't the first, the viewer m
 | **Projection or approximation** | 768-D embeddings drawn on a 3-D sphere (via PCA or by construction); a loss slice through 2 of many dimensions | "Drawn in 3D; real embeddings have hundreds of dimensions. Angles are what carry over, and even those only approximately." |
 | **Illustrative analogy** | The ball "rolling" (no momentum in plain GD); attention as "looking at" | Use it, then say once where it breaks: "unlike a real ball, it has no momentum: each step uses only the slope where it stands." |
 
+**Distinctions that must never blur** (put both sides on screen, same example, when the topic has both):
+- **Training vs inference.** What is learned once, offline (a merge list, weights, a vocabulary) vs what runs on each input. Say which phase each beat shows.
+- **Identifiers vs representations.** A token ID is an index; the embedding row it selects is the learned vector. Never call an ID a "representation" or say the model sees characters it only sees through IDs.
+- **This model vs every model.** Numbers and behaviours specific to one tokenizer/model/library version are labelled with its name ("in Qwen2.5's tokenizer…"); the general rule is stated separately.
+- **Analogy vs mechanism.** Each analogy gets one line on where it breaks (`instructional-design.md` § 9).
+- **Educational knob vs real parameter.** Say whether a slider is something practitioners actually set, and when (at training time, at inference, never).
+
 **Never let a projection suggest its true dimensionality.** Never let an analogy stand in for the mechanism without saying where it stops.
 
 ## 4. Assumptions and limits

@@ -64,6 +64,8 @@ What it is: a full-screen player that tells one story on one stage. It has a sin
 | 5. Stress it | StatQuest + Welch Labs | Change one knob (learning rate, k, temperature…), predict first, then show the failure modes (`role: 'limit'`), then a "Your turn" tweak beat. Explain why with one deeper fact (curvature, variance…). If the stage allows, change the world too: move the pattern, change the prior, a second start (`role: 'transfer'`). |
 | 6. Zoom out | Welch Labs | Pull back to real scale (millions of parameters, a real model), naming where this runs in real systems. Then a 3-line recap. |
 
+| 7. Make it yours | instructional design | A visual recap built from the stage's objects (pipeline or concept map), a new input run through the whole mechanism, predicted first (`role: 'transfer'`), a reasoning question (`role: 'check'`), and the bridge to the next topic (`instructional-design.md` § 10). Can merge with 6. |
+
 Rename the chapters to suit the topic, and merge or skip one if the phenomenon doesn't need it. A typical explainer has **20–32 beats and runs 4–6 minutes**, but length follows the phenomenon. Never pad it.
 
 ## 4. Visual language
@@ -120,6 +122,8 @@ The flat ones read like slides: a small diagram in a black frame, white lines, g
 - **Softmax and temperature:** the logits as pillars, coloured by probability. Changing the temperature melts them flat or sharpens them into one spike.
 
 ## 6. Writing captions
+
+Every mechanism caption says **why**, **what to notice**, **what it means** or **how it connects** to the step before; a caption that only narrates motion fails (`instructional-design.md` § 7).
 
 - One or two sentences, at most about 230 characters. The viewer reads while watching.
 - Use the same colour spans as the visuals: `<b class="cw">w</b>`, `<b class="cl">L</b>`, `<b class="cg">∇L</b>`.

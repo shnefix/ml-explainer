@@ -84,12 +84,12 @@ const CHECKS = {
     return [!!a && a.pass && !!c.files.player, !a ? 'companion check did not run' : a.errors[0] || `player shows ${a.info.inPlayer} CHECK values; ${a.info.studyDecimals} decimals in the notes all computed`]; },
   study: () => { const a = comp().areas.study; return [!!a && a.pass, a ? (a.errors[0] || `${a.info.words} words, ${a.info.recall} recall questions, all sections`) : 'companion check did not run']; },
   anki: () => { const a = comp().areas.anki; return [!!a && a.pass, a ? (a.errors[0] || `${a.info.cards} cards, importable`) : 'companion check did not run']; },
-  transfer: () => { const inPlayer = I ? I.roles.filter(r => r === 'transfer' || r === 'limit').length : 0, st = comp().areas.study;
+  transfer: () => { const inPlayer = I ? I.roles.filter(r => r === 'transfer' || r === 'limit' || r === 'check').length : 0, st = comp().areas.study;
     const inNotes = !!st && !!comp().files.study && !st.errors.some(e => /Transfer and limits/.test(e));
     return [inPlayer > 0 || inNotes, `${inPlayer} transfer/limit beats in the player; ${inNotes ? 'a' : 'no'} Transfer and limits section in the notes`]; },
   notorch: () => { const a = comp().areas.lab, t = a && a.info.torch; return [!!t && /^TORCH n\/a/.test(t), t ? `${t} (PyTorch adds nothing to this topic, so the lab should say n/a)` : 'no TORCH line']; },
   bridge: () => { if (!I) return [false, 'no player']; const n = I.roles.filter(r => r === 'bridge').length; return [n >= 1 && n <= 3, `${n} bridge beats (need 1–3 when the learner says a prerequisite is shaky)`]; },
-  roles: () => { if (!I) return [false, 'no player']; const R = ['bridge', 'derive', 'transfer', 'limit'], bad = I.roles.filter(r => r && !R.includes(r));
+  roles: () => { if (!I) return [false, 'no player']; const R = ['bridge', 'derive', 'transfer', 'limit', 'check'], bad = I.roles.filter(r => r && !R.includes(r));
     const c = Object.fromEntries(R.map(r => [r, I.roles.filter(x => x === r).length]));
     return [!bad.length && c.bridge <= 3 && c.derive >= 1, `${JSON.stringify(c)}${bad.length ? ' unknown: ' + bad.join(',') : ''} (need ≥ 1 derive, ≤ 3 bridge)`]; },
   engine: () => { if (!/@engine:/.test(src)) return [false, 'no engine regions'];

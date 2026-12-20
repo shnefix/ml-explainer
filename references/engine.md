@@ -80,7 +80,12 @@ Order of beats for a morph: (a) show the pieces with their labels (rewind to a c
 
 ## 6. Pause-and-predict
 
-Add `predict: { q, options, correct, explain }` to the beat that **asks**. The next beat shows the answer. When playback reaches `start + T`, the video pauses and the card appears (`Pick one. The video waits for you.`). After a choice, the card shows ✓ or "Not quite" plus `explain`, and a "Show me ▸" button that jumps to the next beat and plays. When scrubbing, the card is visible but nothing blocks. Use 2–3 of these per explainer, at the decisions that matter. Wrong options should be tempting misconceptions, not jokes.
+Add `predict: { q, options, correct, explain }` to the beat that **asks**. The next beat shows the answer. When playback reaches `start + T`, the video pauses and the card appears (`Pick one. The video waits for you.`). After a choice, the card shows ✓ or "Not quite" plus `explain`, and a "Show me ▸" button that jumps to the next beat and plays. When scrubbing, the card is visible but nothing blocks. Use 2–4 of these per explainer, at the decisions that matter. Wrong options should be tempting misconceptions, not jokes.
+
+Optional, and expected on new builds (`instructional-design.md` § 8):
+- `whys: [...]`, one per option: why that option is right or wrong (a wrong one names the misconception it holds). The picked option shows its why; the reveal shows all of them. Lint checks the length.
+- `retry: true` (3+ options, needs `whys`): the first wrong pick shows its why and lets the learner pick again before the answer. Use it when a second attempt teaches something.
+- `q`, `options`, `explain` and each `why` may be functions (formatted from the simulation).
 
 ## 7. Tweak beats
 
@@ -103,7 +108,11 @@ Replace the slider with whatever knob your phenomenon has (k, temperature, depth
 
 ## 10. Code panel
 
-`CODE[key] = [title, pythonSource]`. Keep it to 4–8 lines of NumPy that compute **exactly** the scene, with the on-screen numbers in comments (`# dL/dw = -3.33`). Python comments use `#`, and the highlighter colours comments, keywords and numbers. Use plain ASCII in code (`-3.33`, not `−3.33`).
+`CODE[key] = [title, pythonSource, { kind, note }?]`. `kind` is `'library'` (calls the real library), `'educational'` (a from-scratch implementation that computes the same thing) or `'pseudo'` (pseudocode); the panel shows it as a badge, and lint checks the value. Always set it.
+
+**Code walkthrough.** A beat can set `lines: 5` or `lines: [4, 6]` (1-based, inherited `code` key allowed) to highlight the line that is executing in this beat, `vars: () => ({ pair: "('e','l')", rank: 45 })` to show the live variables under the code, and `codeOpen: true|false` to open or close the panel on wide screens (≥ 900 px; once the viewer toggles it, beats stop overriding). Walk the code during the mechanism's worked example: each decision beat highlights the line that makes that decision and shows the values it used. Lint checks line ranges.
+
+Keep it to 4–8 lines of NumPy that compute **exactly** the scene, with the on-screen numbers in comments (`# dL/dw = -3.33`). Python comments use `#`, and the highlighter colours comments, keywords and numbers. Use plain ASCII in code (`-3.33`, not `−3.33`).
 
 ## 11. 2D stage (topics without depth): `player-template-2d.html`
 
