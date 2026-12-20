@@ -47,7 +47,8 @@ Before any code, write this sheet down, briefly. It extends the phenomenon sheet
 ```
 Phenomenon:      one sentence: what the viewer SEES happen
 Question:        the concrete opening question
-Running example: the smallest instance (exact values)
+Running example: the real thing (a sentence, a page, an image, documents…) and the smallest instance of it (exact values);
+                 what the viewer watches happen to it (style-guide § 7)
 Naive attempt:   and how it fails, with a number
 Topic type:      linear algebra / calculus / probability / statistics / optimisation /
                  neural nets / vision / NLP / systems / algorithms   (style-guide § 8)
@@ -56,7 +57,8 @@ Hero:            the object that fills the stage and carries the key quantity
 
 Prerequisites:   each one → assume / inline clause / bridge beat / companion / separate episode
                  (prerequisites.md § 3: one line of reason each)
-Central equation(s): which ones get the full treatment (mathematical-reasoning.md § 1)
+Central equation(s): which ones get the full treatment (mathematical-reasoning.md § 1), and each one's depth:
+                 inline / decompose on the stage / Math Formula lab (math-formula-lab.md § 1)
 Derivation path: the 3–6 steps from picture to equation, and which beat shows each
 Shapes:          every tensor in the example with its shape, if the topic has matrices
 Levels of code:  NumPy panel keys; lab.py sections; PyTorch: yes/no and why

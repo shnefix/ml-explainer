@@ -1,0 +1,51 @@
+/* ml-explainer engine: MATH FORMULA, the dedicated lab a central equation is taken apart in (references/math-formula-lab.md).
+   Optional. Inert unless the topic declares FORMULA (before this block) and its DEFAULTS hold fl, flFocus, flStep, flPad.
+   FORMULA = { sub, tex, terms: { id: { color, what, why? } }, steps: [ { tex, op, why } ], pad?(S, svg, f) }
+     tex/steps[].tex may use  \term{id}{…}  (a symbol linked to terms[id]),  \ev{…}  (the part being evaluated, yellow)
+     and  \res{…}  (the result just produced, orange). Every step needs `why`: the rule that makes the step valid.
+   State:  fl 0→1 enter, 1→0 exit (a wipe; the stage is hidden while fl = 1) · flFocus 'q' or 'q,k' (others dim) ·
+           flStep 0…steps.length (rows of the worked example; fractional = the row arriving) · flPad 0→1 the intuition pad.
+   Edit here, then run scripts/sync-engine.mjs. */
+const FL = typeof FORMULA !== 'undefined' && document.getElementById('mlab') ? FORMULA : null;
+const flTex = s => s.replace(/\\term\{(\w+)\}\{/g, '\\htmlClass{ft ft-$1}{').replace(/\\ev\{/g, '\\htmlClass{fev}{').replace(/\\res\{/g, '\\htmlClass{fres}{');
+const flRender = s => window.katex ? katex.renderToString(flTex(s), { throwOnError: false, trust: true, strict: 'ignore', displayMode: true }) : s;
+let flFocusNow = null, flRowsNow = -1;
+if (FL) {
+  $('mlabsub').textContent = FL.sub || '';
+  $('mlabeq').innerHTML = flRender(FL.tex);
+  for (const id in FL.terms) document.querySelectorAll(`#mlab .ft-${id}`).forEach(e => e.style.setProperty('--tc', FL.terms[id].color || 'var(--grad)'));
+  $('mlabsteps').innerHTML = (FL.steps || []).map((s, k) =>
+    `<li data-k="${k}"><span class="n">${k + 1}</span><div class="ex">${flRender(s.tex)}</div><div class="op">${s.op || ''}</div><div class="why">${s.why || ''}</div></li>`).join('');
+  // the steps' own \term{} symbols keep their colours too
+  for (const id in FL.terms) document.querySelectorAll(`#mlabsteps .ft-${id}`).forEach(e => e.style.setProperty('--tc', FL.terms[id].color || 'var(--grad)'));
+}
+function applyFormula(S) {
+  if (!FL) return;
+  const el = $('mlab'), f = clamp(S.fl ?? 0, 0, 1), e = ease(f);
+  setOp(el, f > 0.001 ? 1 : 0);
+  // entering is a door: the lab wipes open from the centre line, then its contents settle
+  el.style.clipPath = `inset(${(1 - e) * 50}% 0 ${(1 - e) * 50}% 0)`;
+  el.style.setProperty('--in', clamp((f - 0.5) * 2, 0, 1));
+  const focus = S.flFocus || '';
+  if (focus !== flFocusNow) {
+    flFocusNow = focus; const on = new Set(focus.split(',').map(s => s.trim()).filter(Boolean));
+    el.classList.toggle('focusing', on.size > 0);
+    el.querySelectorAll('#mlabeq .ft').forEach(t => t.classList.toggle('on', [...on].some(id => t.classList.contains('ft-' + id))));
+    const notes = [...on].map(id => FL.terms[id]).filter(Boolean);
+    $('mlabnote').innerHTML = notes.map(n => `<div style="--tc:${n.color || 'var(--grad)'}"><b>${n.name ? flRender(n.name).replace('katex-display', 'katex-inline') : ''}</b>${n.what || ''}${n.why ? `<i>${n.why}</i>` : ''}</div>`).join('');
+    setOp($('mlabnote'), notes.length ? 1 : 0);
+  }
+  // worked example: earlier rows stay up (dimmed) so every intermediate value is still visible; the newest row is lit
+  const st = clamp(S.flStep ?? 0, 0, (FL.steps || []).length), rows = $('mlabsteps').children, cur = Math.ceil(st - 0.001) - 1;
+  for (let k = 0; k < rows.length; k++) {
+    const o = clamp(st - k, 0, 1), r = rows[k];
+    r.style.opacity = o < 0.01 ? 0 : (k === cur ? o : 0.5);
+    r.style.transform = `translateY(${(1 - ease(o)) * 14}px)`;
+    if (rows.length !== flRowsNow || r.classList.contains('cur') !== (k === cur)) r.classList.toggle('cur', k === cur);
+  }
+  flRowsNow = rows.length;
+  $('mlabboard').classList.toggle('empty', st < 0.01);
+  const pad = $('mlabpad'), po = clamp(S.flPad ?? 0, 0, 1);
+  pad.style.opacity = po;
+  if (po > 0.001 && typeof FL.pad === 'function') FL.pad(S, pad, f);
+}

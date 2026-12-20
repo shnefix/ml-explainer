@@ -325,6 +325,54 @@
         "The chain-rule bridge uses the running example's own numbers, not a separate toy",
         "The study notes' Before you start section has a worked chain-rule example on the same numbers"
       ]
+    },
+    {
+      "id": 11,
+      "name": "tokenisation-concrete",
+      "category": "NLP",
+      "prompt": "explain tokenization to me visually, like what actually happens to a sentence before a model sees it",
+      "expected_output": "A 2D player that opens on a real sentence on a book page, highlights it, and splits it live with a real or faithfully simplified BPE vocabulary: spaces attached to words, punctuation separated, a rare word broken into sub-words, each piece dropping into its vocabulary slot and taking its ID. No Math Formula lab (no hard central equation); any counting stays inline.",
+      "files": [],
+      "expectations": [
+        "AUTO: lint — scripts/lint.mjs reports 0 errors",
+        "the first content beat shows a real sentence in a recognisable setting (a page, a document), not a box labelled 'text'",
+        "the split is animated on that sentence: at least spaces, punctuation and one sub-word split are each shown happening, with the reason",
+        "token IDs come from a stated vocabulary (real tokenizer output or a labelled simplification), and the final output is the ID sequence the model reads",
+        "no FORMULA is declared: tokenisation has no hard central equation, so the lab would be decoration",
+        "REVIEW concept: 0–2"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "gradient-descent-formula-depth",
+      "category": "optimisation",
+      "prompt": "make a 3blue1brown style video about gradient descent, with the maths",
+      "expected_output": "The 3D template's story: a ball on the loss landscape of a real 3-point line fit, its rolls tied to the update rule. The update rule θ ← θ − η∇L is central; if ∇L is new to the viewer it earns one lab visit (terms θ, η, ∇L lit in turn; the pad shows the slope arrow and the step; one update solved with the real numbers, e.g. (−1, 4.5) → (0.0, 3.0)), exiting onto the ball's move. The MSE stays on the stage cards.",
+      "files": [],
+      "expectations": [
+        "AUTO: lint — scripts/lint.mjs reports 0 errors",
+        "the ball's motion and the inset line fit are the same running example as the worked numbers",
+        "if FORMULA is declared, there is at most one visit, it ends on the stage showing that step, and every worked row has a why",
+        "the MSE is not given its own lab visit",
+        "REVIEW math: 0–2"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "attention-formula-lab",
+      "category": "deep learning",
+      "prompt": "I really don't get softmax(QK^T/sqrt(d_k))V. can you take it apart for me and actually compute it",
+      "expected_output": "An attention player on one real sentence whose ambiguous word is disambiguated on the stage, then one Math Formula lab visit: the whole formula, Q, K, QKᵀ, √dₖ (with the computed counterfactual), softmax and V lit in evaluation order with a pad picture each, then one token's row solved step by step (dot product → row of scores → ÷√dₖ → eˣ and the total → weights → weighted sum), exiting to the stage where that output moves the word's vector. Reference: assets/formula-example/attention-formula.html.",
+      "files": [],
+      "expectations": [
+        "AUTO: lint — scripts/lint.mjs reports 0 errors (including the lab checks)",
+        "the lab is entered after the mechanism has been shown on the stage, and the entry beat shows the whole formula with no term lit",
+        "each term's note says what it represents and why it is needed; √d_k gets a computed what-if-it-disappeared",
+        "the worked example uses the running example's numbers, one transformation per beat, each with its rule, earlier rows still visible",
+        "the exit beat shows the computed output as an object on the stage",
+        "REVIEW math: 0–2",
+        "REVIEW concept: 0–2"
+      ]
     }
   ]
 }

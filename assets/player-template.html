@@ -140,6 +140,52 @@ body.nobar #barshow{display:flex}
   #captext,#code,#tooltip,#hint{transition:none}
 }
 /* @end:core */
+/* @engine:formula-css */
+/* ml-explainer engine CSS: the Math Formula lab (formula.js). Edit here, then run scripts/sync-engine.mjs. */
+#mlab{position:absolute;inset:0;--in:0;--chalk:#f1ede4;--rule:rgba(241,237,228,.07);color:var(--chalk);pointer-events:none;
+  background:linear-gradient(var(--rule) 1px,transparent 1px) 0 0/36px 36px,linear-gradient(90deg,var(--rule) 1px,transparent 1px) 0 0/36px 36px,
+    radial-gradient(ellipse at 50% 30%,#181a24 0%,#0e0f15 60%,#090a0d 100%);
+  box-shadow:inset 0 0 0 1px rgba(241,237,228,.10)}
+#mlab>header{position:absolute;top:18px;left:0;right:0;display:flex;justify-content:center;align-items:baseline;gap:14px;opacity:var(--in)}
+#mlab .badge{font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;padding:5px 12px;border:1px solid rgba(241,237,228,.45);border-radius:4px}
+#mlabsub{font-size:13px;color:#a7adbd;letter-spacing:.02em}
+#mlabeq{position:absolute;left:50%;top:15%;transform:translate(-50%,calc((1 - var(--in)) * 18px)) scale(calc(.94 + .06 * var(--in)));
+  font-size:clamp(22px,3.3vw,46px);white-space:nowrap;max-width:calc(100vw - 24px);opacity:var(--in)}
+#mlabeq .katex-display{margin:0}
+#mlab .ft{color:var(--tc);transition:none}
+#mlab.focusing #mlabeq .ft{opacity:.22}
+#mlab.focusing #mlabeq .ft.on{opacity:1;text-shadow:0 0 18px var(--tc),0 0 2px var(--tc)}
+#mlab.focusing #mlabeq .ft.on .ft{opacity:1}
+#mlabnote{position:absolute;left:50%;top:calc(15% + clamp(90px,11vw,165px));transform:translateX(-50%);display:flex;gap:10px;
+  max-width:min(900px,calc(100vw - 32px));justify-content:center}
+#mlabnote>div{border-left:3px solid var(--tc);background:rgba(241,237,228,.05);padding:7px 12px;border-radius:0 8px 8px 0;font-size:14px;max-width:420px}
+#mlabnote b{color:var(--tc);margin-right:8px}
+#mlabnote b .katex-display,#mlabnote b .katex-inline{display:inline;margin:0}
+#mlabnote i{display:block;font-style:normal;color:#a7adbd;font-size:13px;margin-top:2px}
+#mlabbody{position:absolute;left:4%;right:4%;top:max(40%,calc(15% + clamp(90px,11vw,165px) + 100px));bottom:170px;display:flex;gap:3%;opacity:var(--in)}
+#mlabpad{flex:1 1 58%;min-width:0;height:100%}
+#mlabpad text{fill:var(--chalk);font-size:15px}
+#mlabboard{flex:1 1 40%;min-width:0;overflow:hidden}
+#mlabboard h4{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a7adbd;font-weight:600}
+#mlabboard.empty h4{opacity:0}
+#mlabsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#mlabsteps li{display:grid;grid-template-columns:24px 1fr;column-gap:10px;align-items:center;padding:4px 8px;border-radius:8px}
+#mlabsteps li .n{grid-row:span 2;font:600 12px "JetBrains Mono",monospace;color:#a7adbd}
+#mlabsteps li .ex{font-size:clamp(15px,1.6vw,21px);overflow:hidden}
+#mlabsteps li .ex .katex-display{margin:0;text-align:left}
+#mlabsteps li .ex .katex-display>.katex{text-align:left}
+#mlabsteps li .op,#mlabsteps li .why{display:none;font-size:13px;color:#a7adbd}
+#mlabsteps li.cur{background:rgba(241,237,228,.05);outline:1px solid rgba(241,237,228,.14)}
+#mlabsteps li.cur .why{display:block;grid-column:2}
+#mlabsteps li.cur .fev{color:var(--grad);text-shadow:0 0 12px rgba(244,211,69,.55)}
+#mlabsteps li.cur .fres{color:var(--step);text-shadow:0 0 12px rgba(255,159,67,.55)}
+@media (max-width:760px){
+  #mlabeq{top:9%;font-size:clamp(17px,5.4vw,26px)} #mlabnote{top:calc(9% + 84px);flex-direction:column;align-items:stretch;width:calc(100vw - 32px)}
+  #mlabnote>div{max-width:none;font-size:13px;padding:5px 10px}
+  #mlabbody{flex-direction:column;top:max(33%,calc(9% + 84px + 130px));bottom:200px;gap:8px} #mlabpad{flex:0 0 38%} #mlabboard{flex:1 1 auto}
+  #mlabsteps li .ex{font-size:13px;overflow-x:auto} #mlabpad text{font-size:20px}
+}
+/* @end:formula-css */
 /* ---------- [TOPIC] CSS: colour tokens, stage, this topic's panels and card positions ---------- */
 :root{
   --bg:#0b0d10; --fg:#e6e8eb; --dim:#8b95a3; --faint:#454d58;
@@ -221,6 +267,15 @@ b.cw,b.cb,b.cl,b.cg,b.cs{font-weight:600}
   </div>
 
   <div id="hint">drag to orbit · scroll / pinch to zoom · right-drag to pan</div>
+<!-- @engine:formula-html -->
+  <!-- ml-explainer engine HTML: the Math Formula lab (formula.js). Inert unless the topic declares FORMULA. Edit here, then run scripts/sync-engine.mjs. -->
+  <section id="mlab" class="hidden" aria-label="Math Formula" style="opacity:0">
+    <header><span class="badge">Math Formula</span><span id="mlabsub"></span></header>
+    <div id="mlabeq"></div>
+    <div id="mlabnote" class="hidden" style="opacity:0"></div>
+    <div id="mlabbody"><svg id="mlabpad" viewBox="0 0 640 360" aria-label="Intuition pad"></svg><div id="mlabboard" class="empty"><h4>Worked example</h4><ol id="mlabsteps"></ol></div></div>
+  </section>
+<!-- @end:formula-html -->
 <!-- @engine:chrome -->
   <!-- ml-explainer engine HTML: caption, code panel, control bar. Edit here, then run scripts/sync-engine.mjs. -->
   <div id="predict" class="card"></div>
@@ -1220,10 +1275,63 @@ const TEST = { PATHS, CONFIG };   // extra data for probe checks on window.__gd
 /* =====================================================================
    10. [ENGINE] FRAME LOOP. Keep last.
    ===================================================================== */
+/* @engine:formula */
+/* ml-explainer engine: MATH FORMULA, the dedicated lab a central equation is taken apart in (references/math-formula-lab.md).
+   Optional. Inert unless the topic declares FORMULA (before this block) and its DEFAULTS hold fl, flFocus, flStep, flPad.
+   FORMULA = { sub, tex, terms: { id: { color, what, why? } }, steps: [ { tex, op, why } ], pad?(S, svg, f) }
+     tex/steps[].tex may use  \term{id}{…}  (a symbol linked to terms[id]),  \ev{…}  (the part being evaluated, yellow)
+     and  \res{…}  (the result just produced, orange). Every step needs `why`: the rule that makes the step valid.
+   State:  fl 0→1 enter, 1→0 exit (a wipe; the stage is hidden while fl = 1) · flFocus 'q' or 'q,k' (others dim) ·
+           flStep 0…steps.length (rows of the worked example; fractional = the row arriving) · flPad 0→1 the intuition pad.
+   Edit here, then run scripts/sync-engine.mjs. */
+const FL = typeof FORMULA !== 'undefined' && document.getElementById('mlab') ? FORMULA : null;
+const flTex = s => s.replace(/\\term\{(\w+)\}\{/g, '\\htmlClass{ft ft-$1}{').replace(/\\ev\{/g, '\\htmlClass{fev}{').replace(/\\res\{/g, '\\htmlClass{fres}{');
+const flRender = s => window.katex ? katex.renderToString(flTex(s), { throwOnError: false, trust: true, strict: 'ignore', displayMode: true }) : s;
+let flFocusNow = null, flRowsNow = -1;
+if (FL) {
+  $('mlabsub').textContent = FL.sub || '';
+  $('mlabeq').innerHTML = flRender(FL.tex);
+  for (const id in FL.terms) document.querySelectorAll(`#mlab .ft-${id}`).forEach(e => e.style.setProperty('--tc', FL.terms[id].color || 'var(--grad)'));
+  $('mlabsteps').innerHTML = (FL.steps || []).map((s, k) =>
+    `<li data-k="${k}"><span class="n">${k + 1}</span><div class="ex">${flRender(s.tex)}</div><div class="op">${s.op || ''}</div><div class="why">${s.why || ''}</div></li>`).join('');
+  // the steps' own \term{} symbols keep their colours too
+  for (const id in FL.terms) document.querySelectorAll(`#mlabsteps .ft-${id}`).forEach(e => e.style.setProperty('--tc', FL.terms[id].color || 'var(--grad)'));
+}
+function applyFormula(S) {
+  if (!FL) return;
+  const el = $('mlab'), f = clamp(S.fl ?? 0, 0, 1), e = ease(f);
+  setOp(el, f > 0.001 ? 1 : 0);
+  // entering is a door: the lab wipes open from the centre line, then its contents settle
+  el.style.clipPath = `inset(${(1 - e) * 50}% 0 ${(1 - e) * 50}% 0)`;
+  el.style.setProperty('--in', clamp((f - 0.5) * 2, 0, 1));
+  const focus = S.flFocus || '';
+  if (focus !== flFocusNow) {
+    flFocusNow = focus; const on = new Set(focus.split(',').map(s => s.trim()).filter(Boolean));
+    el.classList.toggle('focusing', on.size > 0);
+    el.querySelectorAll('#mlabeq .ft').forEach(t => t.classList.toggle('on', [...on].some(id => t.classList.contains('ft-' + id))));
+    const notes = [...on].map(id => FL.terms[id]).filter(Boolean);
+    $('mlabnote').innerHTML = notes.map(n => `<div style="--tc:${n.color || 'var(--grad)'}"><b>${n.name ? flRender(n.name).replace('katex-display', 'katex-inline') : ''}</b>${n.what || ''}${n.why ? `<i>${n.why}</i>` : ''}</div>`).join('');
+    setOp($('mlabnote'), notes.length ? 1 : 0);
+  }
+  // worked example: earlier rows stay up (dimmed) so every intermediate value is still visible; the newest row is lit
+  const st = clamp(S.flStep ?? 0, 0, (FL.steps || []).length), rows = $('mlabsteps').children, cur = Math.ceil(st - 0.001) - 1;
+  for (let k = 0; k < rows.length; k++) {
+    const o = clamp(st - k, 0, 1), r = rows[k];
+    r.style.opacity = o < 0.01 ? 0 : (k === cur ? o : 0.5);
+    r.style.transform = `translateY(${(1 - ease(o)) * 14}px)`;
+    if (rows.length !== flRowsNow || r.classList.contains('cur') !== (k === cur)) r.classList.toggle('cur', k === cur);
+  }
+  flRowsNow = rows.length;
+  $('mlabboard').classList.toggle('empty', st < 0.01);
+  const pad = $('mlabpad'), po = clamp(S.flPad ?? 0, 0, 1);
+  pad.style.opacity = po;
+  if (po > 0.001 && typeof FL.pad === 'function') FL.pad(S, pad, f);
+}
+/* @end:formula */
 /* @engine:loop */
 /* ml-explainer engine: FRAME LOOP + test hook. Must be the last block of the main script.
    Needs from the topic: apply(S). Optional: scriptedCam(S) → camera to use instead of S.cam (e.g. a portrait layout),
-   TEST = { ... } extra data exposed on window.__gd for probe checks.
+   TEST = { ... } extra data exposed on window.__gd for probe checks. applyFormula(S) comes from the optional formula region.
    Edit here, then run scripts/sync-engine.mjs. */
 addEventListener('resize', stageResize); stageResize();
 let prevNow = performance.now();
@@ -1244,13 +1352,15 @@ function frame(now) {
   apply(S);
   applyCam(typeof scriptedCam === 'function' ? scriptedCam(S) : { ...S.cam });
   updateLabels(S);
+  if (typeof applyFormula === 'function') applyFormula(S);   // the Math Formula lab, when the file has it
   applyChrome(S);
   voiceTick(S);
   stageRender();
   requestAnimationFrame(frame);
 }
 window.__gd = { stateAt, BEATS, CHAPTERS, DEFAULTS, CODE, starts, TOTAL, answered, seek: v => seek(v), gotoBeat,
-  get t() { return t; }, setPlaying, VOICE, get voice() { return { on: voiceOn, paused: audio.paused, time: audio.currentTime, beat: audioBeat, hold: holdVoice }; }, setVoice, ...(typeof TEST !== 'undefined' ? TEST : {}) };
+  get t() { return t; }, setPlaying, VOICE, get voice() { return { on: voiceOn, paused: audio.paused, time: audio.currentTime, beat: audioBeat, hold: holdVoice }; }, setVoice,
+  FORMULA: typeof FORMULA !== 'undefined' ? FORMULA : null, ...(typeof TEST !== 'undefined' ? TEST : {}) };
 requestAnimationFrame(frame);
 if (!REDUCED) setPlaying(true);   // with reduced motion the viewer starts it
 /* @end:loop */

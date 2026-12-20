@@ -18,6 +18,7 @@ Both templates are complete, verified explainers: gradient descent on a 3D stage
 13. Adapting checklist
 14. Engine regions, sync, and the hooks a topic provides
 15. Narration and the transcript toggle
+16. The Math Formula lab (optional region)
 
 ---
 
@@ -131,7 +132,8 @@ The engine's loop block exposes `window.__gd = { stateAt, BEATS, CHAPTERS, DEFAU
 8. `const TEST = {…}` for probe checks.
 9. HTML: the title text, `<title>` (2–4 words), card headings, tweak control labels, the hint. Delete overlays you don't use (and their lines in `apply`).
 10. Run `node scripts/lint.mjs` before the first screenshot pass.
-11. Tag beats that make a learning move with `role` (§ 2). Once the player's numbers are final, write the companion and run `scripts/companion.mjs` (`SKILL.md` step 6). It loads the player and checks that every CHECK value of the lab is shown in it.
+11. If a central equation gets the Math Formula lab: `FORMULA` and the `fl*` fields (§ 16, `math-formula-lab.md`).
+12. Tag beats that make a learning move with `role` (§ 2). Once the player's numbers are final, write the companion and run `scripts/companion.mjs` (`SKILL.md` step 6). It loads the player and checks that every CHECK value of the lab is shown in it.
 
 ## 14. Engine regions, sync, and the hooks a topic provides
 
@@ -171,3 +173,28 @@ Topic code may override engine CSS after the `core` region (positions of `#predi
 - **Setup (once):** `uv venv -p 3.12 ~/.venvs/kokoro && VIRTUAL_ENV=~/.venvs/kokoro uv pip install "kokoro>=0.9.4" soundfile torch`.
   Kokoro needs Python ≤ 3.12. Size: about 0.45 MB of audio per minute of speech.
 
+
+## 16. The Math Formula lab (optional region)
+
+A full-screen room for taking a hard, central equation apart (`math-formula-lab.md`). Both templates carry its engine regions (`formula-css`, `formula-html`, `formula`); they stay inert until the topic declares `FORMULA`. Reference: `assets/formula-example/attention-formula.html`.
+
+**Topic side.** Add `fl: 0, flFocus: '', flStep: 0, flPad: 0` to `DEFAULTS`, then declare (after the simulation, before the engine regions):
+
+```js
+const FORMULA = {
+  sub: 'scaled dot-product attention',                    // small grey subtitle next to the MATH FORMULA badge
+  tex: '\\term{sm}{\\operatorname{softmax}}\\!\\left(\\dfrac{\\term{q}{Q}\\,\\term{k}{K^{\\top}}}{\\term{d}{\\sqrt{d_k}}}\\right)\\term{v}{V}',
+  terms: { q: { color: '#9A72AC', name: 'Q', what: 'queries: one row per token…', why: 'without it…' }, … },
+  steps: [ { op: 'Dot product', tex: `\\ev{q\\cdot k} = … = \\res{${fmt(s)}}`, why: 'multiply matching components, add' }, … ],
+  pad(S, svg) { svg.textContent = ''; /* draw what the lit term / current step does, from the simulation */ },
+};
+```
+
+- `\term{id}{…}` wraps a symbol tied to `terms[id]` (coloured, dims or glows with focus). `\ev{…}` marks what the current row evaluates (yellow), `\res{…}` what it produced (orange). KaTeX renders them with `trust: true` (via `\htmlClass`).
+- `fl` drives the door: a wipe from the centre line, then the contents settle. While `fl = 1` the room covers the stage; the caption, bar and code panel stay on top.
+- `flFocus: 'q'` or `'q,k'` lights those terms, dims the rest, and shows their note cards (`what`, then `why` in grey).
+- `flStep` reveals worked rows; the current row is lit with its `why`, earlier rows stay dimmed. Advance it by 1 per beat.
+- `flPad` fades the intuition pad in. `pad(S, svg)` runs every frame while it's visible: redraw from `S.flFocus` / `S.flStep`.
+- `window.__gd.FORMULA` exposes the declaration; `lint.mjs` checks the visit (entry with the whole formula, every term focused, one step per beat, every step with a `why`, an exit beat).
+
+**Adding it to an older explainer:** add the three marker pairs in the template's places (CSS after `@end:core`, HTML before `@engine:chrome`, JS before `@engine:loop`), then run `sync-engine.mjs`.

@@ -1,6 +1,6 @@
 /* ml-explainer engine: FRAME LOOP + test hook. Must be the last block of the main script.
    Needs from the topic: apply(S). Optional: scriptedCam(S) → camera to use instead of S.cam (e.g. a portrait layout),
-   TEST = { ... } extra data exposed on window.__gd for probe checks.
+   TEST = { ... } extra data exposed on window.__gd for probe checks. applyFormula(S) comes from the optional formula region.
    Edit here, then run scripts/sync-engine.mjs. */
 addEventListener('resize', stageResize); stageResize();
 let prevNow = performance.now();
@@ -21,12 +21,14 @@ function frame(now) {
   apply(S);
   applyCam(typeof scriptedCam === 'function' ? scriptedCam(S) : { ...S.cam });
   updateLabels(S);
+  if (typeof applyFormula === 'function') applyFormula(S);   // the Math Formula lab, when the file has it
   applyChrome(S);
   voiceTick(S);
   stageRender();
   requestAnimationFrame(frame);
 }
 window.__gd = { stateAt, BEATS, CHAPTERS, DEFAULTS, CODE, starts, TOTAL, answered, seek: v => seek(v), gotoBeat,
-  get t() { return t; }, setPlaying, VOICE, get voice() { return { on: voiceOn, paused: audio.paused, time: audio.currentTime, beat: audioBeat, hold: holdVoice }; }, setVoice, ...(typeof TEST !== 'undefined' ? TEST : {}) };
+  get t() { return t; }, setPlaying, VOICE, get voice() { return { on: voiceOn, paused: audio.paused, time: audio.currentTime, beat: audioBeat, hold: holdVoice }; }, setVoice,
+  FORMULA: typeof FORMULA !== 'undefined' ? FORMULA : null, ...(typeof TEST !== 'undefined' ? TEST : {}) };
 requestAnimationFrame(frame);
 if (!REDUCED) setPlaying(true);   // with reduced motion the viewer starts it

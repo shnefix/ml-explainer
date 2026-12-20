@@ -138,7 +138,29 @@ The narrator teaches the meaning; the visualisation carries the numerical detail
 
 ## 7. Choosing the running example
 
-- Pick the smallest example that still shows the whole phenomenon (for example 3 points with 2 parameters, so the loss is a surface you can see).
+**The running example is a real thing, and the viewer watches the process happen to it.** Not a box labelled "input": a sentence on a page, a photo, a small table of houses, a stack of documents, a ball on a landscape. The viewer should feel they're *watching the concept happen*, not reading a diagram about it.
+
+- **Start from something recognisable, with meaningful input and output.** The input is something a person would actually feed the system; the output is something they'd care about (a token-ID sequence a model reads, a retrieved passage and the answer it supports, a predicted class).
+- **Animate the process, not just the result.** Show each intermediate transformation on that example (the sentence splitting, the pieces getting IDs) and say *why* it happens.
+- **Name the bridge between the example and the abstraction.** One caption says which part of the real thing becomes which technical object ("each piece is a token; its number is its row in the vocabulary").
+- **Return to it.** When a new idea arrives, show it acting on the same example, so every abstraction hangs on something already seen. A second example is for transfer (`learning-method.md` § 4), not a replacement.
+- **It must teach.** An example that only decorates (a book drawn behind a token list that never interacts with it) fails. Test: delete the example; if nothing in the explanation is lost, it was decoration.
+- **Real, but honest.** A real sentence is tokenised with a real (or faithfully simplified, labelled) vocabulary; toy 2-D embeddings say they're toy; a projection says it's a projection (`scientific-accuracy.md` § 3).
+
+These show the idea; they're not fixed designs. Choose the most natural real example for each concept:
+
+| Concept | Concrete example and what the viewer watches |
+|---|---|
+| Tokenisation | a sentence on a book page gets highlighted, then split: spaces stay attached, punctuation separates, a rare word breaks into sub-words, each piece drops into its vocabulary slot and takes its ID |
+| Embeddings | the same words and short sentences become vectors; similar ones end up near each other, and the distance is the number |
+| Attention | one real sentence; one word asks, the others answer, and its vector visibly moves toward the word that settles its meaning |
+| RAG | a small shelf of real documents; the question is embedded, passages light up by similarity, the top ones are pulled out and quoted into the answer |
+| Gradient descent | a ball on the loss landscape of a real fit; each roll is one update, and the line in the inset improves with it |
+| Neural networks | a real input (a handwritten digit) flows through the layers as glowing activations to a class probability |
+
+**Then make it small.** Within that real example:
+
+- Pick the smallest instance that still shows the whole phenomenon (for example 3 points with 2 parameters, so the loss is a surface you can see).
 - Pick values so the key numbers are clean (−3.33, 5.00, 10.92 → 3.00) and the interesting regimes are reachable. Simulate it in `node -e` first and tune until each regime is clear. For example, the "too small" learning rate had to be 0.02, not 0.05, before it looked slow.
 - If you can, centre the data or choose it so the directions decouple. Then the deeper "why" (curvature per direction) is exact and easy to state.
 - It must not be degenerate. A perfect fit (L = 0) or symmetric data hides the phenomenon.

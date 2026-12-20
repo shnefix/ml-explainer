@@ -11,7 +11,8 @@
     every key a beat sets exists in DEFAULTS · every code key exists in CODE · chapter indices valid, no empty chapter ·
     2–3 predict beats, exactly 1 tweak beat · predict.correct is a valid option · beat roles valid, ≤ 3 bridges · captions ≤ 230 characters ·
     dur ≥ reading time and ≥ T + 2 · fixed-text captions with decimal numbers (should be computed functions) ·
-    no page errors · title beat first, recap/empty-stage last
+    no page errors · title beat first, recap/empty-stage last ·
+    Math Formula lab, when FORMULA is declared: entered with the whole formula, every term focused, one justified step per beat, exited before the end
   Layout checks (each beat, at 1440×900 and 390×844, at start + T + 0.4 s):
     visible labels overlapping each other · labels clipped by the screen edge · labels under a card/panel ·
     faint leftovers (labels at 0.05–0.3 opacity) · caption overlapping a card · horizontal overflow
@@ -65,6 +66,10 @@ const SCRIPT = `
     role: b.role || null,
     capFn: typeof b.cap === 'function', cap: plain(b.cap), setKeys: Object.keys(b.set || {}) }));
   const info = { beats, chapters: g.CHAPTERS, defaults: Object.keys(g.DEFAULTS || {}), code: Object.keys(g.CODE || {}) };
+  if (g.FORMULA) { const F = g.FORMULA, end = i => g.stateAt(g.starts[i] + g.BEATS[i].T + 0.01);
+    info.formula = { hasEl: !!document.getElementById('mlab'), terms: Object.fromEntries(Object.entries(F.terms || {}).map(([k, v]) => [k, { what: !!v.what, color: !!v.color }])),
+      steps: (F.steps || []).map(st => ({ why: !!(st.why && String(st.why).trim()), op: !!st.op, tex: st.tex || '' })),
+      seq: g.BEATS.map((b, i) => { const e = end(i); return { fl: e.fl ?? 0, focus: e.flFocus || '', step: e.flStep ?? 0 }; }) }; }
   if (!${LAYOUT}) return info;
   const vis = e => { if (!e || e.classList.contains('hidden')) return false; let o = 1, n = e;
     while (n && n !== document.body) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return false; o *= +cs.opacity; n = n.parentElement; } return o; };
@@ -129,6 +134,7 @@ else {
     if (!b.capFn && /\d\.\d/.test(b.cap)) W(`beat ${b.i}: fixed-text caption contains a decimal number ("${(b.cap.match(/[−-]?\d+\.\d+/) || [''])[0]}"); make cap a function that formats the simulated value`);
     if (!n && b.i !== g.beats.length - 1) W(`beat ${b.i}: empty caption`);
   }
+  if (g.formula) lintFormula(g.formula);
   g.chapters.forEach((name, c) => { if (!usedCh.has(c)) E(`chapter ${c} "${name}" has no beats`); });
   const lay = [];
   for (const it of g.layout || []) for (const o of it.out) lay.push(['desktop', it.beat, o]);
@@ -137,6 +143,33 @@ else {
     for (const it of (phone.result && phone.result.layout) || []) for (const o of it.out) lay.push(['phone', it.beat, o]);
   }
   groupLayout(lay).forEach(W);
+}
+
+// the Math Formula lab (references/math-formula-lab.md): a clear entry, a component-by-component explanation, a justified worked example, an exit
+function lintFormula(F) {
+  if (!F.hasEl) { E('FORMULA is declared but the page has no #mlab: add the formula, formula-css and formula-html engine regions (engine.md § 16)'); return; }
+  const seq = F.seq, open = seq.map(s => s.fl > 0.99), ids = new Set(Object.keys(F.terms));
+  const visits = []; open.forEach((o, i) => { if (o && !open[i - 1]) visits.push([i, i]); if (o) visits[visits.length - 1][1] = i; });
+  if (!visits.length) { W('FORMULA is declared but no beat opens the lab (fl: 1); delete it or enter it'); return; }
+  if (visits.length > 2) W(`the lab is entered ${visits.length} times: one visit per central equation, at most 2 per explainer (math-formula-lab.md § 1)`);
+  if (open[seq.length - 1]) E('the lab is still open on the last beat: exit (fl: 0) and show the formula working in the main scene (phase F)');
+  for (const [a, b] of visits) {
+    if (b + 1 >= seq.length || seq[b + 1].fl > 0.01) E(`lab visit at beats ${a}–${b} has no exit beat back to the stage (phase F)`);
+    if (seq[a].focus || seq[a].step > 0) W(`beat ${a}: entering the lab should show the whole formula first, with no focus and no worked step (phase A)`);
+    if (b - a + 1 < 4) W(`lab visit at beats ${a}–${b} is ${b - a + 1} beats: too short for components + intuition + a worked example; explain this equation inline instead (math-formula-lab.md § 1)`);
+    const focused = new Set(); for (let i = a; i <= b; i++) seq[i].focus.split(',').map(x => x.trim()).filter(Boolean).forEach(x => focused.add(x));
+    const missing = [...ids].filter(x => !focused.has(x)); if (missing.length) W(`lab visit at beats ${a}–${b} never focuses term(s) ${missing.join(', ')} (phase B)`);
+  }
+  seq.forEach((s, i) => {
+    for (const id of s.focus.split(',').map(x => x.trim()).filter(Boolean)) if (!ids.has(id)) E(`beat ${i}: flFocus "${id}" is not a key of FORMULA.terms`);
+    if (i > 0 && s.step > seq[i - 1].step && !open[i]) E(`beat ${i}: a worked step appears while the lab is closed`);
+    if (i > 0 && s.step - seq[i - 1].step > 1.001) W(`beat ${i}: ${Math.round(s.step - seq[i - 1].step)} worked steps in one beat: one transformation per beat (phase D)`);
+  });
+  for (const [k, t] of Object.entries(F.terms)) { if (!t.what) E(`FORMULA.terms.${k} has no "what": say what the symbol represents`); if (!t.color) W(`FORMULA.terms.${k} has no colour: use its colour from the stage`); }
+  if (F.steps.length < 2) W(`the worked example has ${F.steps.length} step(s): solve a real case step by step (phase D)`);
+  F.steps.forEach((st, k) => { if (!st.why) E(`FORMULA.steps[${k}] has no "why": every transformation names the rule that allows it`);
+    if (k > 0 && !/\\(ev|res)\{/.test(st.tex)) W(`FORMULA.steps[${k}] marks neither \\ev{} (what is evaluated) nor \\res{} (what it produced)`); });
+  const maxStep = Math.max(...seq.map(s => s.step)); if (maxStep + 0.01 < F.steps.length) W(`only ${Math.floor(maxStep)} of ${F.steps.length} worked steps are ever shown`);
 }
 
 // one line per (view, problem kind, set of beats), listing the elements: 500 lines of repeats become a handful

@@ -63,8 +63,8 @@ Score each dimension 0, 1 or 2 by reading the player (captions, screenshots, pla
 
 | Dimension | 0: fails | 1: partly | 2: meets |
 |---|---|---|---|
-| **concept**: the central mechanism | wrong, vague, or only named | right but the "why" is asserted, not shown | the mechanism is shown working on the example, and its cause is clear |
-| **math**: derivation and justification | formula appears without origin | origin given, but steps skipped or unjustified, or symbols undefined | each step named with its rule; symbols, shapes and the hard step handled; reconstructable |
+| **concept**: the central mechanism | wrong, vague, or only named | right but the "why" is asserted, not shown | the mechanism is shown working on a real, recognisable example, input to output, and its cause is clear |
+| **math**: derivation and justification | formula appears without origin | origin given, but steps skipped or unjustified, or symbols undefined | each step named with its rule; symbols, shapes and the hard step handled; reconstructable; a hard central equation is taken apart in the Math Formula lab with a real worked case, a trivial one isn't |
 | **prereq**: prerequisite handling | a critical prerequisite ignored, *or* the assumed basics re-taught at length | critical ones handled, but at the wrong rung (a lecture where a clause would do, or vice versa) | each critical prerequisite at the lowest sufficient rung, on the running example; nothing repeated |
 | **numbers**: numerical consistency | numbers disagree between player, code, lab or notes | they agree, but some are hand-typed or unexplained | one simulation behind every number; arithmetic shown once and adds up |
 | **implementation**: code quality | no code, or code disconnected from the animation | code is right but generic (not the running example), or PyTorch forced or missing where it matters | NumPy reproduces the scene; PyTorch (if relevant) asserts equality and shapes and teaches the framework mapping |
