@@ -33,7 +33,11 @@ function setPlaying(p) {
   $('play').setAttribute('aria-label', p ? 'Pause' : 'Play');
 }
 function gotoBeat(i) { i = clamp(i, 0, BEATS.length - 1); seek(starts[i] + 0.001); }
-$('play').onclick = () => { if (t >= TOTAL - 0.05) seek(0); setPlaying(!playing); };
+// waiting at an unanswered checkpoint: play / space goes to the question instead of running past it (→ still skips it)
+function atOpenQuestion() { const i = beatAt(t), b = BEATS[i]; return !!b.predict && !answered.has(i) && t >= starts[i] + b.T - 0.05; }
+$('play').onclick = () => {
+  if (!playing && atOpenQuestion()) { const f = $('predict').querySelector('.opt:not([disabled]), input:not([disabled]), textarea, button'); if (f) f.focus(); return; }
+  if (t >= TOTAL - 0.05) seek(0); setPlaying(!playing); };
 $('next').onclick = () => gotoBeat(beatAt(t) + 1);
 $('prev').onclick = () => { const i = beatAt(t); gotoBeat(t - starts[i] > 1.5 ? i : i - 1); };
 $('speed').onchange = e => speed = +e.target.value;
@@ -100,6 +104,8 @@ function voiceTick(S) {
 }
 addEventListener('keydown', e => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;                               // leave browser shortcuts alone
+  if (e.code === 'Space' && e.target.closest && e.target.closest('button, a')) return;   // a focused button or answer option is pressed, not the video
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
   else if (e.code === 'ArrowRight') $('next').click();
   else if (e.code === 'ArrowLeft') $('prev').click();
@@ -108,12 +114,17 @@ addEventListener('keydown', e => {
   else if (e.key === 't' || e.key === 'T') $('capbtn').click();
   else if (e.key === 'v' || e.key === 'V') $('voicebtn').click();
   else if (e.key === 'h' || e.key === 'H') toggleBar();
+  else if (e.key === 'p' || e.key === 'P') toggleResults();
+  else if (e.key === 'Escape') toggleResults(false);
 });
+// a mouse click on the bar doesn't keep the focus, so space afterwards still means play / pause
+$('bar').addEventListener('click', e => { if (e.detail && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); });
 // hide / show the control bar (H): the caption drops into the freed space; remembered per viewer
 function toggleBar(hide = !document.body.classList.contains('nobar')) {
+  const inBar = document.activeElement && document.activeElement.closest && document.activeElement.closest('#bar, #barshow');
   document.body.classList.toggle('nobar', hide);
   try { localStorage.setItem('mlx-nobar', hide ? '1' : '0'); } catch (_) {}
-  (hide ? $('barshow') : $('barbtn')).focus({ preventScroll: true });
+  if (inBar) (hide ? $('barshow') : $('barbtn')).focus({ preventScroll: true });   // keyboard focus follows the button; the H key leaves it alone
 }
 $('barbtn').onclick = () => toggleBar(true);
 $('barshow').onclick = () => toggleBar(false);
@@ -126,10 +137,22 @@ if ($('tnext')) $('tnext').onclick = () => { gotoBeat(beatAt(t) + 1); setPlaying
 //       whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
 //       retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
 //   'numeric'   the learner computes a value: { answer, tol?, unit?, hint?, show? }. One retry (with the hint), then the answer
-//   'explain'   the learner says it in their own words: { points: [what a good answer contains] }. Nothing is graded or stored
+//       options are shown in a random order (the answer's place in the source gives nothing away); order: 'fixed' keeps a natural scale in order
+//   'explain'   the learner says it in their own words: { points: [what a good answer contains] }, then rates it. The text itself is never stored
+// tests: [1, 3] on the beat names the TEACH.objectives (1-based) the question tests; the saved results use it to find weak spots
 const tried = new Map();         // beat index → wrong answers already given (retry)
 const val = x => typeof x === 'function' ? x() : x;
 const KIND_LABEL = { predict: 'Predict', concept: 'Check the idea', apply: 'Apply it', error: 'Find the mistake', numeric: 'Work it out', explain: 'In your own words' };
+const orders = new Map();        // beat index → the order its options are shown in (stable until the page reloads)
+function optionOrder(i) {
+  if (orders.has(i)) return orders.get(i);
+  const p = BEATS[i].predict, o = p.options.map((_, j) => j);
+  if (p.order !== 'fixed') {
+    const last = o.length - 1, pin = /^(both|neither|none of|all (of|two|three|four))\b/i.test(plain(p.options[last]));   // "Both" reads right only at the end
+    for (let k = pin ? last - 1 : last; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [o[k], o[r]] = [o[r], o[k]]; }
+  }
+  orders.set(i, o); return o;
+}
 function renderPredict(i) {
   const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [], done = ans !== undefined;
   const kind = p.kind || 'predict', head = `<div class="kind">${KIND_LABEL[kind] || kind}</div><div class="q">${val(p.q)}</div>`;
@@ -142,18 +165,21 @@ function renderPredict(i) {
         : wrong.length ? 'Not quite. ' + (p.hint ? val(p.hint) : 'Go through it once more, then check again.') : 'Work it out, type it, press Enter. The video waits for you.'}</div>${done ? cont : ''}`;
     const inp = $('pnum'), check = () => {
       const v = parseFloat(inp.value.replace(',', '.').replace(/[−–]/g, '-')); if (!isFinite(v)) return;
-      if (good(v) || wrong.length >= 1) answered.set(i, v); else tried.set(i, [v]);
+      if (good(v) || wrong.length >= 1) { answered.set(i, v); logAnswer(i, good(v) ? (wrong.length ? 1 : 2) : 0, String(v)); } else tried.set(i, [v]);
       renderPredict(i); };
     if (!done) { $('pchk').onclick = check; inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); }); }
   } else if (kind === 'explain') {
     el.innerHTML = head + (done
-      ? `<div class="fb">Compare with what you said. A good answer has:</div><ul class="pts">${(p.points || []).map(x => `<li>${val(x)}</li>`).join('')}</ul>${p.explain ? `<div class="fb">${val(p.explain)}</div>` : ''}${cont}`
-      : `<textarea id="ptxt" rows="3" aria-label="Your explanation" placeholder="Say it out loud, or type it here. Nothing is saved or graded."></textarea>
+      ? `<div class="fb">Compare with what you said. A good answer has:</div><ul class="pts">${(p.points || []).map(x => `<li>${val(x)}</li>`).join('')}</ul>${p.explain ? `<div class="fb">${val(p.explain)}</div>` : ''}
+         <div class="fb">How close were you?</div><div class="rate"><button class="btn" data-r="2">I had it</button><button class="btn" data-r="1">Partly</button><button class="btn" data-r="0">I missed it</button></div>${cont}`
+      : `<textarea id="ptxt" rows="3" aria-label="Your explanation" placeholder="Say it out loud, or type it here. Your text is not saved."></textarea>
          <div class="fb">Answer before you look. The video waits for you.</div><div style="margin-top:10px"><button class="btn primary" id="pshow">I've answered. Compare ▸</button></div>`);
     if (!done) $('pshow').onclick = () => { answered.set(i, 'said'); renderPredict(i); };
+    else el.querySelectorAll('.rate .btn').forEach(btn => { btn.classList.toggle('primary', rated.get(i) === +btn.dataset.r);
+      btn.onclick = () => { rated.set(i, +btn.dataset.r); logAnswer(i, +btn.dataset.r, 'self-rated'); renderPredict(i); }; });
   } else {
     const whys = p.whys ? p.whys.map(val) : null;
-    el.innerHTML = `${head}<div class="opts">${p.options.map((o, j) => {
+    el.innerHTML = `${head}<div class="opts">${optionOrder(i).map(j => { const o = p.options[j];
         const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
         const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
         return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
@@ -162,10 +188,49 @@ function renderPredict(i) {
     el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
       const j = +btn.dataset.j;
       if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
-      answered.set(i, j); renderPredict(i); });
+      answered.set(i, j); logAnswer(i, j === p.correct ? (wrong.length ? 1 : 2) : 0, plain(p.options[j])); renderPredict(i); });
   }
   const pc = $('pcont'); if (pc) pc.onclick = () => { gotoBeat(i + 1); setPlaying(true); };
 }
+
+// results: every answer is kept in this browser (localStorage), so weak spots survive a reload. "Save results file" downloads
+// <slug>.mlx-results.json, which scripts/review.mjs imports. Score: 2 = right first time, 1 = after a retry / partly, 0 = missed.
+const rated = new Map();
+const SLUG = decodeURIComponent(location.pathname.split('/').pop() || 'explainer').replace(/(\.offline)?\.html?$/, '');
+const objectives = () => (typeof TEACH !== 'undefined' && TEACH && TEACH.objectives) || [];
+function readLog() { try { const L = JSON.parse(store.get('log.' + SLUG)); if (L && Array.isArray(L.log)) return L; } catch {} return { v: 1, slug: SLUG, title: document.title, log: [] }; }
+let sessionLog = readLog();      // also works when storage is blocked: then it lasts until the page closes
+const sitting = new Date().toISOString();
+function logAnswer(i, score, picked) {
+  const b = BEATS[i], entry = { at: new Date().toISOString(), sitting, beat: i, kind: b.predict.kind || 'predict', q: plain(b.predict.q), picked, score, tests: [].concat(b.tests || []) };
+  sessionLog.log = sessionLog.log.filter(e => !(e.sitting === sitting && e.beat === i)).concat(entry).slice(-300);
+  store.set('log.' + SLUG, JSON.stringify(sessionLog)); renderResults();
+}
+function renderResults() {
+  const el = $('results'); if (!el) return;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const latest = new Map(); for (const e of sessionLog.log) latest.set(e.q, e);
+  const rows = [...latest.values()].sort((a, b) => a.beat - b.beat), O = objectives(), nq = BEATS.filter(b => b.predict).length;
+  const weak = O.filter((_, k) => rows.some(e => e.tests.includes(k + 1) && e.score < 2));
+  const mark = ['✗ missed', '~ on the second try, or partly', '✓ right'];
+  el.innerHTML = `<h4>Your answers</h4>${rows.length
+    ? `<div>${rows.filter(e => e.score === 2).length} of ${nq} right first time.</div><ul>${rows.map(e => `<li class="s${e.score}"><span>${mark[e.score]}</span> ${esc(e.q)}</li>`).join('')}</ul>`
+      + (weak.length ? `<div class="fb">Worth another look: ${weak.map(esc).join('; ')}.</div>` : '')
+    : '<div class="fb">Nothing yet. Answer a checkpoint and it shows up here.</div>'}
+    <div class="fb">Kept in this browser only. Save the file to let your next explainer and your review sessions use it.</div>
+    <div class="rate"><button class="btn primary" id="ressave" ${rows.length ? '' : 'disabled'}>Save results file</button><button class="btn" id="resclear" ${rows.length ? '' : 'disabled'}>Clear</button><button class="btn" id="resclose">Close</button></div>`;
+  $('resclose').onclick = () => toggleResults(false);
+  $('resclear').onclick = () => { sessionLog = { ...sessionLog, log: [] }; store.set('log.' + SLUG, JSON.stringify(sessionLog)); renderResults(); };
+  $('ressave').onclick = () => { const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(resultsFile(), null, 1)], { type: 'application/json' })); a.download = SLUG + '.mlx-results.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+}
+function resultsFile() { return { ...sessionLog, title: document.title, objectives: objectives(), checkpoints: BEATS.filter(b => b.predict).length }; }
+function toggleResults(show) {
+  const el = $('results'); if (!el) return; const open = show ?? el.classList.contains('hidden');
+  if (open) { setPlaying(false); renderResults(); } setOp(el, open ? 1 : 0); $('resbtn').classList.toggle('on', open);
+}
+if ($('results')) { setOp($('results'), 0); $('resbtn').onclick = () => toggleResults(); $('resend').onclick = () => toggleResults(true); }
 
 // captions, chapter label and code follow the beat
 const capEl = $('captext'), chapEl = $('chapname');
@@ -189,6 +254,7 @@ function onBeatChange(i) {
   if (b.predict) renderPredict(i);
   if (b.tweak) { userAnimStart = performance.now(); if (typeof rerunUser === 'function') rerunUser(); }
   segEls.forEach((s, c) => s.classList.toggle('cur', c === b.ch));
+  const tr = $('track'); tr.setAttribute('aria-valuemin', 0); tr.setAttribute('aria-valuemax', BEATS.length - 1); tr.setAttribute('aria-valuenow', i); tr.setAttribute('aria-valuetext', `${CHAPTERS[b.ch]}, step ${i + 1} of ${BEATS.length}`);
 }
 function codeFor(i) { for (let j = i; j >= 0; j--) if (BEATS[j].code) return BEATS[j].code; return Object.keys(CODE)[0]; }
 function hl(src) {
@@ -225,5 +291,6 @@ function applyChrome(S) {
   if ($('tweak')) setOp($('tweak'), beat.tweak && S.local >= beat.T * 0.6 ? 1 : 0);
   segEls.forEach((s, c) => { s.firstChild.style.width = (clamp((t - chStart[c]) / chDur[c], 0, 1) * 100) + '%'; });
   $('time').textContent = `${fmtClock(t)} / ${fmtClock(TOTAL)}`;
+  if ($('resend')) $('resend').classList.toggle('show', S.beat === BEATS.length - 1 && S.local > beat.T && sessionLog.log.length > 0);
   if (nextLink) $('nextep').classList.toggle('show', S.beat === BEATS.length - 1 && S.local > beat.T);
 }

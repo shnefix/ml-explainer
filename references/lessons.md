@@ -6,7 +6,7 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - **Rejected (v1):** a 9-section scrolling lesson page (overview, intuition, lab, steps, math, example, applications, summary, quiz) with sliders. They felt it was a textbook chapter, not an explanation.
 - **Wanted (v2):** something that plays like a Welch Labs or 3b1b video: one phenomenon, a running example, morphs, captions, 3D they can orbit and zoom, pause-and-predict moments, one live tweak, hover for exact numbers, a chapter map, and a hidden code panel.
 - They want depth: the real mechanism and the real maths, with no hand-waving and no padding. **Programming is strong, maths is weaker** (18 Dec): don't explain Python or NumPy, but don't assume partial derivatives, the multivariable chain rule, matrix shapes or conditional probability either. Bridge them on the running example (`learner-profile.md`, `prerequisites.md`).
-- **They want to derive, implement and remember, not only watch** (18 Dec). The player stays one phenomenon on one stage; the derivation, the NumPy/PyTorch lab, recall questions and Anki cards go in companion files next to it (`learning-method.md`). Never bring them back into the player as sections.
+- **They want to derive, implement and remember, not only watch** (18 Dec). The player stays one phenomenon on one stage; the derivation, the NumPy/PyTorch lab, recall questions and Anki cards go in companion files next to it (`style-guide.md` § 1). Never bring them back into the player as sections.
 - "The explainer is a phenomenon, how it's visually seen, that's it." No filler sections.
 - **The favourite (16 Dec):** the gradient-descent explainer is the one the user likes most. Attention, RAG and CNN, built later with the same story structure, didn't reach it. The gap was the frame, not the story (next section).
 - **3D when the third axis carries something real**, which is most ML topics (style guide § 8). On 18 Dec the user added: never force 3D, or any other representation, when a simpler one is more accurate.
@@ -91,3 +91,10 @@ These are concrete mistakes that only showed up in screenshots or in the user's 
 - **`sync-engine --check` lists every region of a stale file**, not only the changed ones; read it as "this file is stale".
 - **Thousands separators are part of a number.** `companion.mjs` read "40,320" as 40 and 320 and reported the check as missing; it now strips a comma between digit groups before matching.
 - **A topic state named like an engine state collides.** Tokenization's own `mapOp` (its pipeline map) fought the engine's concept-map `mapOp`; rename topic states (`pipeOp`) rather than the engine's. Likewise a topic function named `frame` clashed with the engine loop's `frame`.
+
+## From the skill audit (21 Dec)
+- **Space skipped the question.** With an answer focused, Space resumed the video. Test keys with real key events (`press()` in probe), not only clicks.
+- **The right answer was the second option in 25 of 34 questions.** Authors don't notice their own habit: the engine shuffles, and lint watches the lengths.
+- **A finished lab teaches reading, not implementing.** Hence the practice version.
+- **An objective nobody tests is a wish.** `tests` links each one to a checkpoint, and `teach.mjs` enforces it.
+- **Never store learner results in the project**: it is pushed automatically and is public.

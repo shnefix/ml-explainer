@@ -30,7 +30,7 @@ Sections, in order. Headings are fixed, because `scripts/companion.mjs` checks t
 | `## Misconceptions` | 3–5 tempting wrong beliefs, each with why it's wrong (§ 3) | trivia |
 | `## Transfer and limits` | The changed scenario with its numbers and why it differs; the honest limit; the assumptions (layer H) | an invented counterexample |
 | `## What the picture simplifies` | The simplifications and projections (`scientific-accuracy.md` § 3) | |
-| `## In real systems` | 1–3 engineering or research connections (`learning-method.md` § 5) | a technology tour |
+| `## In real systems` | 1–3 engineering or research connections (`instructional-design.md` § 15) | a technology tour |
 | `## Code` | How to run `lab.py` and what each part shows, in 3–5 lines | the code itself |
 | `## Active recall` | 6–10 questions, answers hidden in `<details>` (§ 2) | a quiz of definitions |
 | `## Revision schedule` | The table from § 5, adapted to this topic | a mandatory plan |
@@ -89,13 +89,13 @@ Rules (checked by `scripts/companion.mjs`):
 
 ## 5. The revision schedule
 
-A suggestion, not a workflow. No scheduler, account or app. Adapt the activities to the topic:
+The table goes in the notes; adapt the activities to the topic. For days 1, 7 and 14 the learner can also just ask for a review: `review.mjs` tracks what's due and what was missed, and Claude asks the active-recall questions one at a time (`SKILL.md`, Review mode). So write recall questions that can be answered in a chat message, with answers complete enough to grade against.
 
 | When | Activity | Uses |
 |---|---|---|
 | Immediately | Close everything. Write the mental model and the central equation from memory, then check. | Mental model, central equation |
 | Day 1 | Answer the active-recall questions without the player. Re-watch only the beats you missed. | Active recall |
-| Day 3 | Do the transfer exercise and run `lab.py` part 3 with your own changed values. | Transfer, lab |
+| Day 3 | Fill in the blanks of `practice.py`, then run `lab.py` part 3 with your own changed values. | Practice, lab |
 | Day 7 | Explain the topic aloud, or in writing, with no notes, including one limit. Then derive the equation again. | Everything |
 | Day 14 | Connect it to another concept (pick one from "In real systems"). | In real systems |
 

@@ -62,13 +62,14 @@ const SCRIPT = `
   g.setPlaying(false);
   const plain = c => String(typeof c === 'function' ? c() : c).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
   const beats = g.BEATS.map((b, i) => ({ i, ch: b.ch, dur: b.dur, T: b.T, code: b.code, tweak: !!b.tweak,
-    predict: b.predict ? { kind: b.predict.kind || 'predict', n: (b.predict.options || []).length, correct: b.predict.correct, whys: b.predict.whys ? b.predict.whys.length : -1, retry: !!b.predict.retry,
+    predict: b.predict ? { kind: b.predict.kind || 'predict', n: (b.predict.options || []).length, len: (b.predict.options || []).map(o => plain(o).length), fixed: b.predict.order === 'fixed', correct: b.predict.correct, whys: b.predict.whys ? b.predict.whys.length : -1, retry: !!b.predict.retry,
       answer: b.predict.answer === undefined ? null : +(typeof b.predict.answer === 'function' ? b.predict.answer() : b.predict.answer), tol: +(b.predict.tol || 0), points: (b.predict.points || []).length, explain: !!b.predict.explain } : null,
     lines: b.lines ?? null, vars: typeof b.vars === 'function',
     role: b.role || null,
     capFn: typeof b.cap === 'function', cap: plain(b.cap), setKeys: Object.keys(b.set || {}) }));
   const info = { beats, chapters: g.CHAPTERS, defaults: Object.keys(g.DEFAULTS || {}), code: Object.keys(g.CODE || {}),
     codeMeta: Object.fromEntries(Object.entries(g.CODE || {}).map(([k, v]) => [k, { n: String(v[1] || '').split(String.fromCharCode(10)).length, kind: (v[2] || {}).kind || null }])) };
+  info.quick = !!(g.TEACH && g.TEACH.mode === 'quick');
   if (g.FORMULA) { const F = g.FORMULA, end = i => g.stateAt(g.starts[i] + g.BEATS[i].T + 0.01);
     info.formula = { hasEl: !!document.getElementById('mlab'), terms: Object.fromEntries(Object.entries(F.terms || {}).map(([k, v]) => [k, { what: !!v.what, color: !!v.color }])),
       steps: (F.steps || []).map(st => ({ why: !!(st.why && String(st.why).trim()), op: !!st.op, tex: String(typeof st.tex === 'function' ? st.tex() : st.tex || '') })),
@@ -133,14 +134,20 @@ const desk = runProbe('1440x900');
 for (const e of desk.errors || []) E('page error: ' + e);
 const g = desk.result;
 if (!g || g.noHook) E('window.__gd test hook missing: keep the engine loop block');
+else if (!Array.isArray(g.chapters)) E('window.__gd has no CHAPTERS: this player was built before the shared engine, so the beat checks cannot run (engine.md § 14, upgrading)');
 else {
   const D = new Set(g.defaults), C = new Set(g.code);
   const predicts = g.beats.filter(b => b.predict), tweaks = g.beats.filter(b => b.tweak);
-  if (predicts.length < 2 || predicts.length > 8) W(`${predicts.length} checkpoints (aim for 3–6, spread through the explainer, including the mastery check; teach.mjs checks kinds and spacing)`);
-  if (!g.beats.some(b => b.role === 'transfer' || b.role === 'check')) W('no transfer or check beat: the ending should run a new example and ask a reasoning question (instructional-design.md § 10)');
+  // giveaways across questions: the engine shuffles the options, so only a fixed order can leak the place; length always can
+  const mc = predicts.filter(b => b.predict.n > 1), place = {}; for (const b of mc.filter(b => b.predict.fixed)) place[b.predict.correct] = (place[b.predict.correct] || 0) + 1;
+  for (const [k, c] of Object.entries(place)) if (c >= 3 && c / mc.filter(b => b.predict.fixed).length > 0.6) W(`${c} fixed-order questions have their answer in place ${+k + 1}: move some, or drop order: 'fixed'`);
+  const longest = mc.filter(b => b.predict.len.every((l, j) => j === b.predict.correct || l * 1.15 < b.predict.len[b.predict.correct]));
+  if (mc.length >= 3 && longest.length / mc.length >= 0.75) W(`the right answer is clearly the longest option in ${longest.length} of ${mc.length} questions (beats ${longest.map(b => b.i).join(', ')}): even the lengths out, or the learner can guess`);
+  if (!g.quick && (predicts.length < 2 || predicts.length > 8)) W(`${predicts.length} checkpoints (aim for 3–6, spread through the explainer, including the mastery check; teach.mjs checks kinds and spacing)`);
+  if (!g.quick && !g.beats.some(b => b.role === 'transfer' || b.role === 'check')) W('no transfer or check beat: the ending should run a new example and ask a reasoning question (instructional-design.md § 10)');
   for (const h of g.giveaway || []) W(`beat ${h.beat}: the numeric checkpoint's answer ${h.answer} is already on screen while it is asked (${h.where.map(x => JSON.stringify(x)).join(', ')}): hide it until the next beat answers`);
   for (const [k, m] of Object.entries(g.codeMeta || {})) if (m.kind && !['library', 'educational', 'pseudo'].includes(m.kind)) E(`CODE.${k}: kind "${m.kind}" is not library / educational / pseudo`);
-  if (tweaks.length !== 1) E(`${tweaks.length} tweak beats (need exactly 1)`);
+  if (g.quick ? tweaks.length > 1 : tweaks.length !== 1) E(`${tweaks.length} tweak beats (need ${g.quick ? 'at most' : 'exactly'} 1)`);
   const ROLES = ['bridge', 'derive', 'transfer', 'limit', 'check', 'analogy', 'apply', 'misconception', 'connect'];
   const KINDS = ['predict', 'concept', 'apply', 'error', 'numeric', 'explain'];
   const bridges = g.beats.filter(b => b.role === 'bridge').length;
@@ -166,7 +173,7 @@ else {
     if (b.code) curCode = b.code;
     if (b.lines != null) { const L = [].concat(b.lines), key = curCode || g.code[0], m = g.codeMeta[key];
       if (m && L.some(x => !(x >= 1 && x <= m.n))) E(`beat ${b.i}: lines ${JSON.stringify(b.lines)} outside CODE.${key} (1–${m.n})`); }
-    if (b.role && !ROLES.includes(b.role)) E(`beat ${b.i}: role "${b.role}" is not one of ${ROLES.join(' / ')} (learning-method.md § 3)`);
+    if (b.role && !ROLES.includes(b.role)) E(`beat ${b.i}: role "${b.role}" is not one of ${ROLES.join(' / ')} (instructional-design.md § 13)`);
     if (b.i === 0) continue;   // title card
     const n = b.cap.length;
     if (n > 230) W(`beat ${b.i}: caption is ${n} characters (max ~230; split the beat)`);

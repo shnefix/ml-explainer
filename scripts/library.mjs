@@ -8,8 +8,9 @@
   Runs automatically at the end of companion.mjs (when it reports 0 errors) and voice.mjs, so every finished or
   re-narrated explainer lands in the library without a manual step. Set ML_VIZ_NO_LIBRARY=1 to skip that.
 
-  Library:  $ML_VIZ_LIBRARY, default /home/claire/Documents/ml-viz
-    <folder>/<slug>.html (+ .study.md, .lab.py, .anki.txt)   the explainer and its companion
+  Library:  $ML_VIZ_LIBRARY, default ~/Documents/ml-viz
+    <folder>/<slug>.html (+ .study.md, .lab.py, .practice.py, .anki.txt)   the explainer and its companion; the player is
+                                                              bundled to work with no internet (--online keeps the CDN links)
     <folder>/.folder-icon.svg                                 the concept icon, set as the folder's icon with gio
     .library.json                                             { slug: { folder, src } }: remembers each slug's folder
     index.html                                                cards for every explainer, grouped by series, with icons
@@ -21,8 +22,10 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join, dirname, basename, resolve, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 
-const LIB = process.env.ML_VIZ_LIBRARY || '/home/claire/Documents/ml-viz';
+const LIB = process.env.ML_VIZ_LIBRARY || join(homedir(), 'Documents', 'ml-viz');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const player = args.find(a => /\.html$/.test(a));
 if (!player && !args.includes('--index')) { console.error('usage: node library.mjs ml-viz/<slug>.html [--folder <name>] | --index'); process.exit(2); }
@@ -32,7 +35,7 @@ const REG = join(LIB, '.library.json');
 const reg = existsSync(REG) ? JSON.parse(readFileSync(REG, 'utf8')) : {};
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const meta = (src, n) => (src.match(new RegExp(`<meta name="${n}" content="([^"]*)"`)) || [])[1];
-const COMP = ['study.md', 'lab.py', 'anki.txt'];
+const COMP = ['study.md', 'practice.py', 'lab.py', 'anki.txt'];
 
 function fallbackIcon(title, accent = '#94a3b8') {
   const initials = title.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('');
@@ -49,7 +52,10 @@ if (player) {
   const title = (html.match(/<div id="title"><h1>([^<]*)<\/h1>/) || html.match(/<title>([^<]*)/) || [, slug])[1];
   const folder = opt('--folder') || (reg[slug] && reg[slug].folder) || slug;
   const dir = join(LIB, folder); mkdirSync(dir, { recursive: true });
-  copyFileSync(src, join(dir, slug + '.html'));
+  const dest = join(dir, slug + '.html');
+  const b = args.includes('--online') ? null : spawnSync('node', [join(dirname(fileURLToPath(import.meta.url)), 'bundle-offline.mjs'), src, dest], { encoding: 'utf8', timeout: 90000 });
+  if (!b || b.status !== 0) { copyFileSync(src, dest); if (b) console.log(`  WARNING  ${slug}: could not bundle the libraries, so this copy needs the internet. Re-run library.mjs when online. (${(b.stderr || '').trim().split('\n').find(l => /Error/.test(l)) || 'timed out'})`); }
+  else if (/still external/.test(b.stdout)) console.log('  note     ' + b.stdout.trim().split('\n').pop());
   const copied = [slug + '.html'];
   for (const x of COMP) if (existsSync(`${stem}.${x}`)) { copyFileSync(`${stem}.${x}`, join(dir, `${slug}.${x}`)); copied.push(`${slug}.${x}`); }
   const iconSrc = `${stem}.icon.svg`, icon = join(dir, '.folder-icon.svg');
@@ -68,7 +74,7 @@ for (const [slug, { folder }] of Object.entries(reg)) {
   const f = join(LIB, folder, slug + '.html'); if (!existsSync(f)) continue;
   const src = readFileSync(f, 'utf8');
   const h1 = src.match(/<div id="title"><h1>([^<]*)<\/h1>(?:<p>([^<]*)<\/p>)?/) || [];
-  items.push({ slug, folder, f, src, title: h1[1] || slug, sub: h1[2] || '', series: meta(src, 'series') || '', ep: +(meta(src, 'episode') || 0), three: /three@/.test(src) });
+  items.push({ slug, folder, f, src, title: h1[1] || slug, sub: h1[2] || '', series: meta(src, 'series') || '', ep: +(meta(src, 'episode') || 0), three: /three@|<canvas id="gl"/.test(src) });
 }
 const groups = new Map();
 for (const it of items) { if (!groups.has(it.series)) groups.set(it.series, []); groups.get(it.series).push(it); }
@@ -85,7 +91,7 @@ for (const [name, g] of groups) {
   });
 }
 const card = it => {
-  const ex = COMP.map((x, k) => [x, ['Study notes', 'Lab', 'Anki cards'][k]]).filter(([x]) => existsSync(join(LIB, it.folder, `${it.slug}.${x}`)))
+  const ex = COMP.map((x, k) => [x, ['Study notes', 'Practice', 'Lab', 'Anki cards'][k]]).filter(([x]) => existsSync(join(LIB, it.folder, `${it.slug}.${x}`)))
     .map(([x, n]) => `<a href="${esc(`${it.folder}/${it.slug}.${x}`)}">${n}</a>`);
   return `<div class="card"><a class="main" href="${esc(`${it.folder}/${it.slug}.html`)}"><img src="${esc(it.folder)}/.folder-icon.svg" alt="">
   <span class="ep">${it.series ? 'Episode ' + (it.ep || '?') : it.three ? '3D' : '2D'}</span><h3>${esc(it.title)}</h3><p>${esc(it.sub)}</p></a>${ex.length ? `<p class="extra">${ex.join(' · ')}</p>` : ''}</div>`;

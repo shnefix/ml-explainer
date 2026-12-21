@@ -1,8 +1,10 @@
   <!-- ml-explainer engine HTML: caption, code panel, control bar. Edit here, then run scripts/sync-engine.mjs. -->
-  <div id="predict" class="card"></div>
+  <div id="predict" class="card" role="group" aria-label="Checkpoint"></div>
   <div id="cmap" class="card" aria-label="Concept map" style="opacity:0"></div>
   <aside id="code" aria-label="Code for this scene"><h4>The code for this scene</h4><p id="codenote"></p><pre id="codepre"></pre><div id="codevars" aria-label="Variables at this step"></div></aside>
   <div id="caption" aria-live="polite"><div id="chapname"></div><div id="captext"></div></div>
+  <div id="results" class="card hidden" role="dialog" aria-label="Your answers"></div>
+  <button id="resend" class="btn">Your answers ▸</button>
   <a id="nextep" class="btn primary" href="#">Next episode ▸</a>
   <div id="err"></div>
   <button id="voicestart" class="btn primary">▶ Play with narration</button>
@@ -16,6 +18,7 @@
     <button class="ib" id="voicebtn" title="Turn on narration (V)" aria-label="Narration" aria-pressed="false"><svg viewBox="0 0 16 16" id="voiceicon"></svg></button>
     <button class="ib on" id="capbtn" title="Hide transcript (T)" aria-label="Transcript" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M2 3h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm.5 1.5v7h11v-7zM7 6.6l-.9.6A1.2 1.2 0 0 0 5 6.6a1.4 1.4 0 0 0 0 2.8 1.2 1.2 0 0 0 1.1-.6l.9.6A2.3 2.3 0 0 1 5 10.5a2.5 2.5 0 0 1 0-5 2.3 2.3 0 0 1 2 1.1zm5 0l-.9.6a1.2 1.2 0 0 0-1.1-.6 1.4 1.4 0 0 0 0 2.8 1.2 1.2 0 0 0 1.1-.6l.9.6a2.3 2.3 0 0 1-2 1.1 2.5 2.5 0 0 1 0-5 2.3 2.3 0 0 1 2 1.1z"/></svg></button>
     <button class="ib" id="codebtn" title="Show code (C)" aria-label="Show code"><svg viewBox="0 0 16 16"><path d="M5.5 3.5L1 8l4.5 4.5 1.1-1.1L2.2 8l3.4-3.4zM10.5 3.5L9.4 4.6 12.8 8l-3.4 3.4 1.1 1.1L15 8z"/></svg></button>
+    <button class="ib" id="resbtn" title="Your answers (P)" aria-label="Your answers"><svg viewBox="0 0 16 16"><path d="M6 11.2L2.8 8l-1.2 1.2L6 13.6 14.4 5.2 13.2 4z"/></svg></button>
     <button class="ib" id="viewbtn" title="Reset view to the script (R)" aria-label="Reset view"><svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-1.2-2.8L8.5 7.5H14V2l-1.8 1.8A6 6 0 0 0 8 2z"/></svg></button>
     <button class="ib" id="barbtn" title="Hide controls (H)" aria-label="Hide controls"><svg viewBox="0 0 16 16"><path d="M8 3C4.4 3 1.7 5.4.6 8c1.1 2.6 3.8 5 7.4 5s6.3-2.4 7.4-5C14.3 5.4 11.6 3 8 3zm0 8.2A3.2 3.2 0 1 1 8 4.8a3.2 3.2 0 0 1 0 6.4zM8 6.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/></svg></button>
   </div>

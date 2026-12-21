@@ -46,9 +46,10 @@ Both templates are complete, verified explainers: gradient descent on a 3D stage
   say: () => `...`,      // optional: what the narrator says instead of the caption (§15)
   predict: { q, options: [...], correct: 1, explain },   // optional, §6
   tweak: true,           // optional, §7
+  tests: [1],            // on a predict or tweak beat: the TEACH.objectives it tests, counted from 1 (saved with the answer)
   role: 'derive',        // optional: 'bridge' | 'derive' | 'transfer' | 'limit' | 'check' | 'analogy' | 'apply' |
                          // 'misconception' | 'connect'. The engine ignores it; lint validates it, and teach.mjs,
-                         // companion.mjs and autograde read it (learning-method.md § 3)
+                         // companion.mjs and autograde read it (instructional-design.md § 13)
 }
 ```
 
@@ -87,7 +88,7 @@ Add `predict: { kind, q, …, explain }` to the beat that **asks**. The next bea
 |---|---|---|
 | `'predict'` (default), `'concept'`, `'apply'`, `'error'` | Predict / Check the idea / Apply it / Find the mistake | `options`, `correct`, `whys`, optional `retry` |
 | `'numeric'` | Work it out | `answer` (number or function, from the simulation), `tol` (default 0.01), optional `unit`, `hint` (shown after a first wrong try; one retry), `show` (how to print the answer) |
-| `'explain'` | In your own words | `points: [...]` (2–4 things a good answer contains). The learner says or types it, presses "Compare", and sees the points. Nothing is graded or stored |
+| `'explain'` | In your own words | `points: [...]` (2–4 things a good answer contains). The learner says or types it, presses "Compare", sees the points, and rates it: I had it / Partly / I missed it. The rating is saved, the text never is |
 
 ```js
 { ch: 3, cap: `Your turn to run the rule once.`, predict: { kind: 'numeric',
@@ -101,7 +102,13 @@ Add `predict: { kind, q, …, explain }` to the beat that **asks**. The next bea
 For the multiple-choice kinds (`instructional-design.md` § 8):
 - `whys: [...]`, one per option, **required**: why that option is right or wrong (a wrong one names the misconception it holds). The picked option shows its why; the reveal shows all of them. Lint checks the length; `teach.mjs` fails without them.
 - `retry: true` (3+ options, needs `whys`): the first wrong pick shows its why and lets the learner pick again before the answer. Use it when a second attempt teaches something.
+- **The engine shuffles the options** on every page load, so write them in any order; `correct` and `whys` use your order. "Both", "Neither", "All of…" stay last. `order: 'fixed'` keeps your order: use it only when the order means something (sizes, line numbers).
+- Keep the options about equally long. Lint warns when the right one is the longest almost every time.
 - `q`, `options`, `explain`, `hint`, `answer`, each `why` and each point may be functions (formatted from the simulation).
+
+**Saved answers.** Each answer is kept in the browser (`localStorage`, `mlx.log.<slug>`): 2 right first time, 1 second try or partly, 0 missed. **P**, the ✓ button, or "Your answers" on the last beat opens the list; "Save results file" downloads `<slug>.mlx-results.json`, which `scripts/review.mjs import` reads. Nothing leaves the browser otherwise. Renaming a player's file starts a new record.
+
+**Keys.** Space or play at an open question moves to the answers instead of skipping them; → skips on purpose. Space or Enter on a focused option chooses it.
 
 ## 7. Tweak beats
 
@@ -147,6 +154,12 @@ For matrices, sequences, vectors on a plane, trees and 1-D curves. Same timeline
 
 The engine's loop block exposes `window.__gd = { stateAt, BEATS, CHAPTERS, DEFAULTS, CODE, starts, TOTAL, answered, seek(t), gotoBeat(i), t, setPlaying(bool) }`. `lint.mjs`, `beats.sh`, `probe.mjs` and `evals/autograde.mjs` rely on it. Add topic data your checks need with `const TEST = { PATHS, CONFIG }` just before the loop block.
 
+Probe example: set the tweak knob, read the verdict. Inside `--eval` you have `wait(ms)`, `set(sel, v)`, `click(sel)`, `tap(sel)`, `press('Space')` (a real key), `text(sel)` and `shot(path)`:
+
+```bash
+node $S/probe.mjs ml-viz/<slug>.html --eval "await wait(400); const g=window.__gd; g.setPlaying(false); const i=g.BEATS.findIndex(b=>b.tweak); g.seek(g.starts[i]+g.BEATS[i].T+0.3); await wait(300); set('#tweak input[type=range]', 0.55); await wait(80); return text('#tres')"
+```
+
 ## 13. Adapting checklist
 
 1. Section 1: the running example and its exact maths. Precompute every path or run the page shows. Declare here everything captions read.
@@ -171,8 +184,8 @@ The engine's loop block exposes `window.__gd = { stateAt, BEATS, CHAPTERS, DEFAU
 | `timeline` | `engine/timeline.js` | auto `dur`, `ends`, `stateAt`, `clamp`/`ease`/`lerp` |
 | `dom` | `engine/dom.js` | `$`, `svgEl`, `attr`, `setOp`, `tex` (KaTeX), `REDUCED`, tooltip, `heroTransform` |
 | `stage3d` / `stage2d` | `engine/stage3d.js` / `stage2d.js` | renderer or SVG camera, viewer hand-off and reset, toolkit, `labelScreen`, `stageResize`, `stageRender` |
-| `labels` | `engine/labels.js` | `addLabel`, `morphLab`, `morphTerms`, `updateLabels` |
-| `player` | `engine/player.js` | timeline state, chapter map, transport and keys, predict cards, captions, code panel, series link, `applyChrome` |
+| `labels` | `engine/labels.js` | `addLabel`, `morphLab`, `morphTerms`, `updateLabels` (boxed tags are nudged inside the screen; plain labels that are cut off or under a card are hidden) |
+| `player` | `engine/player.js` | timeline state, chapter map, transport and keys, predict cards, saved answers, captions, code panel, series link, `applyChrome` |
 | `loop` | `engine/loop.js` | the frame loop and `window.__gd`; must be last |
 
 Topic code may override engine CSS after the `core` region (positions of `#predict`, `#tweak`, `#eq`, `#hint`…).

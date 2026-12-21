@@ -36,4 +36,4 @@ Before deciding what to assume, look at what is already in the output folder (`m
 
 ## What the user rejected (still holds)
 
-The scrolling lesson page with overview, applications and quiz sections (v1). The player stays one phenomenon on one stage. Everything in this profile that sounds like "more content" goes into the companion files (`learning-method.md`), not into the player.
+The scrolling lesson page with overview, applications and quiz sections (v1). The player stays one phenomenon on one stage. Everything in this profile that sounds like "more content" goes into the companion files (`style-guide.md` § 1), not into the player.

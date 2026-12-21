@@ -11,6 +11,7 @@ The user ranks these channels. For visuals: Welch Labs > 3Blue1Brown > StatQuest
 6. Writing captions
 7. Choosing the running example
 8. Choosing the stage and representation
+9. Visual completeness (mandatory)
 
 ---
 
@@ -18,7 +19,9 @@ The user ranks these channels. For visuals: Welch Labs > 3Blue1Brown > StatQuest
 
 An explainer is **one phenomenon, taught**. It isn't a web page *about* a topic. That rules out overview cards, an applications list, a quiz section, and a scrolling layout. The user rejected exactly that format (v1). What makes it exceptional is not how it looks but whether a learner comes out understanding: the teaching path in `instructional-design.md` § 6 decides the story, and this guide decides how the story looks and sounds.
 
-What it is: a full-screen player that tells one story on one stage. It has a single question, one example that stays on screen the whole time, and objects that change shape instead of being swapped out. It runs as long as the phenomenon needs and stops there. What the learner needs beyond the player (the full derivation, the lab, recall questions, cards) goes in the companion files next to it, never on the stage (`learning-method.md`).
+What it is: a full-screen player that tells one story on one stage. It has a single question, one example that stays on screen the whole time, and objects that change shape instead of being swapped out. It runs as long as the phenomenon needs and stops there. What the learner needs beyond the player (the full derivation, the lab, recall questions, cards) goes in the companion files next to it, never on the stage.
+
+**Never in the player:** overview, vocabulary or glossary sections; an applications list (one real use is *shown working*, `role: 'apply'`); a quiz block (checkpoints sit where the learner should think, at most about one per five beats); more than one derivation line per beat; more than 8 lines in the code panel; reference lists (one caption may say "Rumelhart et al., 1986"). Limits and misconceptions are run on the example and seen to fail, not listed.
 
 ## 2. Rules by channel
 
@@ -126,11 +129,6 @@ The flat ones read like slides: a small diagram in a black frame, white lines, g
 
 Every mechanism caption says **why**, **what to notice**, **what it means** or **how it connects** to the step before; a caption that only narrates motion fails (`instructional-design.md` § 7). It should sound like a teacher talking to one student, never like documentation.
 
-- **When the picture changes, say what changed, why, and what it means.** No animation runs on without its explanation.
-- **Open each chapter with the reason for moving on** ("We can now compute one step. But how big should a step be?").
-- **Introduce a term by pointing at the thing it names**, already on screen, and spell out an abbreviation the first time.
-- **For a hard step, explain it a second way** in the next beat rather than repeating the sentence.
-
 - One or two sentences, at most about 230 characters. The viewer reads while watching.
 - Use the same colour spans as the visuals: `<b class="cw">w</b>`, `<b class="cl">L</b>`, `<b class="cg">∇L</b>`.
 - **Every number in a caption is computed.** Make the caption a function, `cap: () => \`... ${fmt(P0.L)} ...\``, so it can't drift from the simulation.
@@ -153,7 +151,7 @@ The narrator teaches the meaning; the visualisation carries the numerical detail
 - **Start from something recognisable, with meaningful input and output.** The input is something a person would actually feed the system; the output is something they'd care about (a token-ID sequence a model reads, a retrieved passage and the answer it supports, a predicted class).
 - **Animate the process, not just the result.** Show each intermediate transformation on that example (the sentence splitting, the pieces getting IDs) and say *why* it happens.
 - **Name the bridge between the example and the abstraction.** One caption says which part of the real thing becomes which technical object ("each piece is a token; its number is its row in the vocabulary").
-- **Return to it.** When a new idea arrives, show it acting on the same example, so every abstraction hangs on something already seen. A second example is for transfer (`learning-method.md` § 4), not a replacement.
+- **Return to it.** When a new idea arrives, show it acting on the same example, so every abstraction hangs on something already seen. A second example is for transfer (`instructional-design.md` § 14), not a replacement.
 - **It must teach.** An example that only decorates (a book drawn behind a token list that never interacts with it) fails. Test: delete the example; if nothing in the explanation is lost, it was decoration.
 - **Real, but honest.** A real sentence is tokenised with a real (or faithfully simplified, labelled) vocabulary; toy 2-D embeddings say they're toy; a projection says it's a projection (`scientific-accuracy.md` § 3).
 
@@ -212,3 +210,29 @@ What each subject needs taught (not only drawn) is in `subject-playbooks.md`.
 **The frame rules (§ 5) apply to every representation.** A 2D explainer also needs a hero that fills the stage, colour by value, and change in every beat. The 2D template is the attention explainer, which the user found flat (frame score: 4% fill): copy its mechanics (SVG stage, zoom and pan, portrait layout), not its look. If the simplest accurate representation genuinely can't reach the frame bar without decoration, prefer accuracy and say so (`evaluation-guide.md` § 5).
 
 In 3D the viewer can always orbit, pan and zoom, and the scripted camera takes over again when they press reset. Keep 3D readable with the label rules in `lessons.md`: threshold faint labels, and fade labels that would show through surfaces.
+
+## 9. Visual completeness (mandatory)
+
+The player teaches **through** the picture. It is not a narrated lecture with occasional diagrams. **Nothing essential may stay visually unexplained.**
+
+1. **No invisible concepts.** Every concept, component, mechanism, operation, transformation or relationship the viewer needs is *drawn*, its visual encoding is *said* in a caption ("each bar is one token's score"), and it is *connected* to what is already on stage. Mentioning a thing is not teaching it.
+2. **No unexplained dependencies.** Before a beat relies on a prerequisite, check that it has been shown — in an earlier beat, or assumed by `learner-profile.md`. If neither, give it a compact visual first (a bridge beat or an inset; `prerequisites.md` ladder). No jargon as a shortcut. (This sharpens "skip what's known": profile-assumed ideas still need no beat, but anything *not* assumed must be seen, not just named.)
+3. **Visualise mechanisms, not just components.** Show the parts, their internal structure when it matters, the connections, the **direction of flow**, the **transformation between stages**, and the inputs, intermediate results and outputs as actual values. A row of labelled boxes is not a mechanism. If a caption says "multiply", "normalise", "sum", "project", the viewer watches it happen to real numbers.
+4. **The real input goes in and the real output comes out.** The running example (§ 7) is on stage at the start in its real form, every stage of the mechanism acts on it visibly, and the end of the mechanism is its real output. A process shown only on placeholder shapes is not visible enough.
+5. **Progressive construction.** Build the diagram one meaningful element or operation per beat, explain it, then fold it into the growing picture (dim, don't remove). Never open on the full complicated diagram.
+6. **Strict caption–visual consistency.** No caption describes something as shown that is not on screen *in that beat's end state*. If the script needs an idea that isn't drawn yet, stop and add the beat that draws it.
+
+### The audit (run on the beat script, then again on the screenshots)
+
+Make a table in the plan/scratch notes, one row per item:
+
+| Item (concept / prerequisite / operation / transformation) | First mentioned (beat) | First drawn (beat) | Encoding stated? | Linked to earlier elements? |
+
+1. List every important concept in the captions and code panel.
+2. List every prerequisite they depend on.
+3. List every operation and transformation described.
+4. Each needs a "first drawn" beat **≤** its "first mentioned" beat (or a profile assumption cited).
+5. Read each beat's caption against its `beat-NN.png`: every noun and verb that matters is visible there.
+6. Walk the whole mechanism input → output on the screenshots alone: no step may need imagining.
+
+Any blank or late cell is a defect: add or reorder beats until the table is clean. Final standard: **the viewer never has to invent a missing component, connection, operation or transformation.**

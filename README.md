@@ -38,14 +38,15 @@ xdg-open ml-viz/<topic>.html
 |---|---|
 | `SKILL.md` | The workflow: plan (phenomenon, prerequisites, maths, transfer), simulate, write the beat script, build, verify, write the companion, deliver |
 | `references/learner-profile.md` | Who the explainers are for (strong code, weaker maths) and what to assume. Edit it to retarget the skill |
-| `references/learning-method.md` | The arc from seeing to remembering, where each stage lives (player vs. companion), the plan sheet, beat roles, transfer, real-system connections |
+| `references/instructional-design.md` | How to teach: the plan, the ten stages, examples, narration, checkpoints, analogies, beat roles, transfer, quick mode |
+| `references/subject-playbooks.md`, `references/math-formula-lab.md` | What each kind of subject needs, and how an important formula is taken apart |
 | `references/prerequisites.md` | Finding a topic's prerequisites and the smallest intervention for each: assume, a clause, a bridge beat, the notes, or a separate episode |
 | `references/mathematical-reasoning.md` | Which equations get the full treatment, and its eight layers (meaning, origin, derivation, numbers, geometry, shapes, parameters, limits) |
 | `references/implementation-bridge.md` | Picture → NumPy → PyTorch: the lab file, the CHECK protocol that keeps numbers consistent, when PyTorch is relevant |
 | `references/knowledge-retention.md` | The study notes' sections, active-recall questions, the Anki format, the revision schedule, size limits |
 | `references/scientific-accuracy.md` | The verification checklist, labelling simplifications and projections, and a shelf of verified references (no invented citations) |
 | `references/evaluation-guide.md` | Technical vs. educational vs. learner-outcome evaluation, and the 9-dimension rubric |
-| `references/style-guide.md` | Each channel's techniques as rules, the 6-chapter beat recipe, colour meanings, the frame rules (what makes it look like the video), caption style, and choosing the stage (3D first) |
+| `references/style-guide.md` | Each channel's techniques as rules, the 6-chapter beat recipe, colour meanings, the frame rules (what makes it look like the video), caption style, choosing the stage, and the visual-completeness audit |
 | `references/engine.md` | How the player works: beats, state, cameras, morph, predict, tweak, picking, both stages, engine regions |
 | `references/lessons.md` | Pitfalls caught while building, so they aren't repeated |
 | `assets/player-template.html` | A complete, verified 3D explainer (gradient descent): the default template and the quality bar |
@@ -57,11 +58,21 @@ xdg-open ml-viz/<topic>.html
 | `scripts/frame.mjs` | Scores the beat screenshots against the quality bar: how much of the stage is filled, how much is in vivid colour, and how much the picture changes per beat. Names the thin, grey and static beats |
 | `scripts/beats.sh`, `scripts/probe.mjs` | Headless-Chromium checks: screenshot every beat in one browser, dump captions, drive interactions (`--offline`, `--reduced-motion`) |
 | `scripts/companion.mjs` | Checks the companion: the lab runs, every number it computes is shown in the player, every decimal in the notes is computed, the sections are present, the cards import into Anki |
+| `scripts/teach.mjs` | Audits the teaching: stage order, every objective tested, checkpoint kinds, analogies with their limit |
+| `scripts/review.mjs` | Imports saved answers, finds weak spots, schedules reviews on days 1, 7 and 14 |
+| `scripts/practice.mjs` | Turns the lab into a version with blanks to fill in |
+| `scripts/library.mjs` | Publishes to a local library, one folder per concept, with offline players |
 | `scripts/sync-engine.mjs` | Copies engine fixes from `assets/engine/` into the templates and older explainers |
 | `scripts/voice.mjs` | Bakes a spoken narration (Kokoro, local) into an explainer, one clip per beat |
 | `scripts/bundle-offline.mjs` | Inlines Three.js, KaTeX and fonts so an explainer works with no internet |
 | `scripts/series-index.mjs` | Links the episodes of a series (next-episode button) and writes an index page |
-| `evals/` | 10 test prompts across maths, statistics, ML, deep learning, vision, programming and prerequisite handling; trigger queries; an autograder that keeps technical checks, automatic educational checks and the review rubric apart; `selftest.mjs`, which proves the checkers catch broken files |
+| `evals/` | 10 test prompts across maths, statistics, ML, deep learning, vision, programming and prerequisite handling; trigger queries with a runner (`trigger.mjs`); an autograder that keeps technical checks, automatic educational checks and the review rubric apart; `selftest.mjs`, which proves the checkers catch broken files |
+
+## Review what you learned
+
+Answers are saved in your browser as you watch. Press **P** in the player, choose "Save results file", then ask Claude *"quiz me on gradient descent"* or *"what's due for review?"*. Results are kept in `~/Documents/ml-viz/.progress/` (`ML_VIZ_LIBRARY` changes the library folder), on your computer only. The next explainer is planned around what you missed.
+
+For a small question, ask for a quick one: *"quick explainer: what does softmax temperature do?"* gives 6–12 beats and no companion files.
 
 ## Offline copies and series
 

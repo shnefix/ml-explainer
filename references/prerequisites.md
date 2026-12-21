@@ -14,7 +14,7 @@ Understanding backprop takes more than reading a network diagram. It needs deriv
 
 ## 1. The procedure
 
-During the plan sheet (`learning-method.md` § 2):
+During the plan sheet (`instructional-design.md` § 1):
 
 1. **List** the concepts the explanation *uses*: every operation that appears in an equation, a caption or the code panel. Use § 2 as a prompt, then add what this specific example needs.
 2. **Classify** each one against `learner-profile.md`: *assumed* (programming, basic algebra, mean), *probably fine* (slope, vector, dot product), *likely trouble* (partial derivatives, the multivariable chain rule, matrix shapes, conditional probability, eigenvectors, expectation).

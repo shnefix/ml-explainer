@@ -9,6 +9,7 @@ The learner programs better than they derive, so code is their strongest route i
 4. The CHECK protocol (how numbers are kept consistent)
 5. When PyTorch is relevant, and when it isn't
 6. Framework mappings that trip people up
+7. The practice version: blanks to fill in
 
 ---
 
@@ -112,3 +113,18 @@ Put the relevant one in the lab as a comment and in the companion's misconceptio
 - **`nn.MSELoss` averages** over every element by default (`reduction='mean'`), which sets the gradient's scale.
 - **`F.scaled_dot_product_attention` expects (…, L, E)** and scales by 1/√E by default.
 - **Batch dimension first**: a single example needs `unsqueeze(0)`.
+
+## 7. The practice version: blanks to fill in
+
+Reading a finished lab isn't implementing. End **3–8 key lines** of `lab.py` with `#? hint`:
+
+```python
+dw = 2 * np.mean(r * x)          #? the slope along w: chain rule on r², averaged over the points
+```
+
+`companion.mjs` then writes `<slug>.practice.py` (also `node scripts/practice.mjs <lab>`): each marked right-hand side becomes `BLANK(n, "hint")`, the run stops at the first empty blank, and every CHECK is compared with the finished lab's value, so a wrong line is named at once. Never edit the practice file; it is regenerated.
+
+- Mark the lines that **are** the mechanism (the score, the scaling, the backward step), not setup, printing or plotting.
+- One complete line each: an assignment or a `return`.
+- The hint says what the line must compute and any shape or variable name needed, never the code. Check that no comment nearby gives it away.
+- A CHECK or assert should follow soon after, or a wrong line goes unnoticed.

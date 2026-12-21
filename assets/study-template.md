@@ -46,7 +46,7 @@ $$ [equation] $$
 
 ## Transfer and limits
 
-<!-- The changed scenario (learning-method.md § 4), with computed numbers (x_ CHECK lines) and WHY it differs.
+<!-- The changed scenario (instructional-design.md § 14), with computed numbers (x_ CHECK lines) and WHY it differs.
      The honest limit. The assumptions (layer H). -->
 
 ## What the picture simplifies
@@ -55,7 +55,7 @@ $$ [equation] $$
 
 ## In real systems
 
-<!-- 1–3 connections that explain why this matters (learning-method.md § 5). Not a tour. -->
+<!-- 1–3 connections that explain why this matters (instructional-design.md § 15). Not a tour. -->
 
 ## Code
 

@@ -12,7 +12,20 @@ function addLabel(html, cls, pos, op, extra = {}) {
 const morphLab = (src, color, val, pos, target, op) =>
   addLabel(`<span style="color:${color}">${tex(src)}</span>${val ? `<small style="color:${color}">${val}</small>` : ''}`, 'big', pos, op, { target });
 let morphTerms = [];   // set by the topic: the equation elements (\htmlId) that appear when the morph lands
+// a label never sits half off the screen, under the control bar or under an open question/tweak card: a boxed tag is nudged
+// back inside; a plain one (an axis tick) hides
+function fitLabel(L, x, y, blocks) {
+  const w = L.el.offsetWidth / 2, h = L.el.offsetHeight / 2, W = innerWidth, H = innerHeight - (document.body.classList.contains('nobar') ? 0 : 68);
+  if (x < 0 || y < 0 || x > W || y > H) return null;
+  if (x - w < 2 || x + w > W - 2 || y - h < 2 || y + h > H) {
+    if (!L.el.classList.contains('tag') || 2 * w > W - 8) return null;
+    x = clamp(x, w + 4, W - w - 4); y = clamp(y, h + 4, H - h - 2);
+  }
+  for (const r of blocks) if (x + w > r.left && x - w < r.right && y + h > r.top && y - h < r.bottom) return null;
+  return { x, y };
+}
 function updateLabels(S) {
+  const blocks = ['predict', 'tweak'].map($).filter(e => e && !e.classList.contains('hidden') && +e.style.opacity > 0.3).map(e => e.getBoundingClientRect());
   const m = ease(clamp(S.morph ?? 0, 0, 1));
   for (const L of labels) {
     let op = clamp(L.op(S), 0, 1);
@@ -26,6 +39,7 @@ function updateLabels(S) {
       if (el) { const r = el.getBoundingClientRect(); sx = lerp(sx, r.left + r.width / 2, m); sy = lerp(sy, r.top + r.height / 2, m); }
       const sm = L.el.querySelector('small'); if (sm) sm.style.opacity = 1 - m;
     }
+    if (!(L.target && m > 0)) { const f = fitLabel(L, sx, sy, blocks); if (!f) { L.el.style.opacity = 0; continue; } sx = f.x; sy = f.y; }
     L.el.style.opacity = op;
     L.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%,-50%)`;
   }

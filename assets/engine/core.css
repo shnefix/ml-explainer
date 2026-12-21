@@ -60,6 +60,9 @@ button{font:inherit;color:inherit}
 .btn{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
 .btn:hover{background:rgba(255,255,255,.13)}
 .btn.primary{border-color:var(--grad);color:var(--grad)}
+.rate{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn:disabled{opacity:.4;cursor:default}
+.opt:focus-visible,.btn:focus-visible,.ib:focus-visible{outline:2px solid var(--grad);outline-offset:2px}
 #tweak{width:340px}
 #tweak label{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
 #tweak input[type=range]{width:100%;accent-color:var(--step)}
@@ -82,7 +85,7 @@ body.nocap #caption{opacity:0}
 #bar{transition:transform .3s,opacity .3s}
 body.nobar #bar{transform:translateY(100%);opacity:0;pointer-events:none}
 body.nobar #caption{bottom:20px}
-body.nobar #nextep{bottom:24px}
+body.nobar #nextep,body.nobar #resend{bottom:24px}
 body.nobar #code{bottom:24px}
 body.nobar #hint{opacity:0}
 #barshow{position:absolute;right:12px;bottom:12px;z-index:6;display:none;opacity:.35;transition:opacity .2s}
@@ -109,6 +112,11 @@ body.nobar #barshow{display:flex}
 /* series: next-episode button on the last beat */
 #nextep{position:absolute;right:16px;bottom:84px;z-index:4;text-decoration:none;color:var(--grad);display:none}
 #nextep.show{display:inline-block}
+/* saved answers: the card (P) and its button on the last beat */
+#results{left:50%;top:46%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 190px);overflow:auto;z-index:7;background:#0f1217}
+#results ul{list-style:none;margin:10px 0 0;padding:0} #results li{padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+#results li span{display:block;font-size:12px;color:var(--dim)} #results .s2 span{color:var(--b,#83C167)} #results .s0 span{color:var(--loss)}
+#resend{position:absolute;left:16px;bottom:100px;z-index:4;display:none} #resend.show{display:inline-block}
 
 /* code panel */
 #code{position:absolute;top:16px;right:16px;bottom:84px;width:min(460px,calc(100vw - 32px));z-index:5;
@@ -144,6 +152,8 @@ body.nobar #barshow{display:flex}
   #tweak{width:calc(100vw - 20px)}
   #bar{gap:6px;padding:0 10px}
   #hint{display:none}
+  #resend,body.nobar #resend{bottom:188px}
+  #resbtn{display:none}   /* phones: the last beat has the button */
   #recap{padding:14px 16px} #recap li{font-size:14px;margin:5px 0}
 }
 @media (prefers-reduced-motion:reduce){

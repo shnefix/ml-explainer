@@ -47,7 +47,7 @@ const info = probe(`await wait(600); const g = window.__gd; if (!g || !g.BEATS) 
       r.value = r.defaultValue; r.dispatchEvent(new Event('input', { bubbles: true })); } }
   return { beats: g.BEATS.length, chapters: (g.CHAPTERS || []).length,
     roles: g.BEATS.map(b => b.role || null),
-    predicts: g.BEATS.filter(b => b.predict).length, tweaks: g.BEATS.filter(b => b.tweak).length, verdicts,
+    quick: !!(g.TEACH && g.TEACH.mode === 'quick'), predicts: g.BEATS.filter(b => b.predict).length, tweaks: g.BEATS.filter(b => b.tweak).length, verdicts,
     decimalCaps: g.BEATS.map(b => ({ fn: typeof b.cap === 'function', d: /\\d\\.\\d/.test(capText(b)) })).filter(x => x.d),
     morph: !!(g.DEFAULTS && 'morph' in g.DEFAULTS) && !!document.querySelector('[id^="eq-"]'),
     code: g.CODE ? Object.keys(g.CODE).length : 0, codeHidden: !!document.getElementById('code') && !document.getElementById('code').classList.contains('open'),
@@ -56,11 +56,11 @@ const info = probe(`await wait(600); const g = window.__gd; if (!g || !g.BEATS) 
 const I = info.result;
 
 const CHECKS = {
-  player: () => I && I.beats >= 10 && I.chapters >= 2 ? [true, `${I.beats} beats, ${I.chapters} chapters`] : [false, 'no window.__gd timeline (or fewer than 10 beats)'],
+  player: () => I && I.beats >= (I.quick ? 6 : 10) && I.chapters >= (I.quick ? 1 : 2) ? [true, `${I.beats} beats, ${I.chapters} chapters`] : [false, 'no window.__gd timeline (or fewer than 10 beats)'],
   lint: () => { let r; try { r = JSON.parse(execFileSync('node', [join(SCRIPTS, 'lint.mjs'), file, '--json', '--no-layout'], { encoding: 'utf8' })); } catch (e) { try { r = JSON.parse(e.stdout); } catch { return [false, 'lint did not run']; } }
     return [r.errors.length === 0, r.errors.length ? r.errors.slice(0, 4).join(' | ') : `0 errors, ${r.warnings.length} warnings`]; },
-  predict: () => I ? [I.predicts >= 3 && I.predicts <= 8, `${I.predicts} checkpoints (need 3–8)`] : [false, 'no player'],
-  tweak: () => !I ? [false, 'no player'] : I.tweaks !== 1 ? [false, `${I.tweaks} tweak beats`]
+  predict: () => I ? [I.predicts >= (I.quick ? 1 : 3) && I.predicts <= 8, `${I.predicts} checkpoints (need ${I.quick ? '1–2' : '3–8'})`] : [false, 'no player'],
+  tweak: () => !I ? [false, 'no player'] : I.quick && !I.tweaks ? [true, 'quick explainer, no tweak'] : I.tweaks !== 1 ? [false, `${I.tweaks} tweak beats`]
     : !I.verdicts ? [false, 'tweak beat has no range input + result line'] : [I.verdicts[0] !== I.verdicts[1], `min: "${I.verdicts[0].slice(0, 80)}" · max: "${I.verdicts[1].slice(0, 80)}"`],
   computed: () => { if (!I) return [false, 'no player']; const n = I.decimalCaps.length, f = I.decimalCaps.filter(x => x.fn).length;
     return [n === 0 || f / n >= 0.8, `${f}/${n} captions with decimals are computed functions`]; },

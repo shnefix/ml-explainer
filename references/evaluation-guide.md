@@ -96,14 +96,14 @@ If the result still leans on a definition, a static diagram, an analogy without 
 
 ## 4. Learner-outcome testing
 
-Only the learner can show learning. The companion is already built for it, so testing costs one file and some honesty. Suggested protocol for the user (optional, no tooling needed):
+Only the learner can show learning. The companion is already built for it, so testing costs one file and some honesty. `review.mjs` keeps the scores: answers saved from the player, and reviews on days 1, 7 and 14. Suggested protocol for the user:
 
 1. **Before watching:** answer 3 of the active-recall questions cold. Score 0–2 each.
 2. **Immediately after:** write the mental model and the central equation from memory, then check them against the notes.
 3. **Day 7, without notes:** answer *all* active-recall questions and do the transfer exercise. Score 0–2 each.
 4. **Day 14:** implement the mechanism from a blank file in NumPy (and PyTorch if relevant), then compare with `lab.py`.
 
-Record scores in the study file's margin or anywhere. A day-7 score well below the immediate one shows which section to strengthen: often the derivation (too fast) or the transfer (too close to the example). That feedback belongs in `lessons.md`, the same way visual feedback does.
+Record them with `review.mjs record`; `review.mjs profile` shows the weak objectives across topics. A day-7 score well below the immediate one shows which section to strengthen: often the derivation (too fast) or the transfer (too close to the example). That feedback belongs in `lessons.md`, the same way visual feedback does.
 
 Don't present a single learner's scores as evidence that the skill works in general.
 

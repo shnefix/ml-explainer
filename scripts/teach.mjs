@@ -9,9 +9,11 @@
 
   The player declares (before the engine's loop block; the engine ignores it):
     const TEACH = {
+      mode: 'quick',                         // only for a quick explainer (6–12 beats); leave it out for a full one
       subject: 'algorithms',                 // a playbook key (references/subject-playbooks.md)
       objectives: ['…', '…', '…'],            // 3–5 things the learner can DO at the end
       why: '…', what: '…', how: '…',          // one sentence each: the problem it solves, what it is, how it works
+      testedIn: { 4: 'study notes, recall 6' },   // an objective no checkpoint tests (beat.tests: [1]): where it is tested instead
       stages: ['hook', 'problem', ['intuition', 'build'], 'example', 'formal', 'limits', 'consolidate'],   // one entry per chapter
       skip: { apply: 'why this stage or level is left out' },     // any of the ten stages, or maths / practice / critical
       examples: { worked: '…', contrast: '…', edge: '…', transfer: '…' },     // the ladder (worked is required)
@@ -44,7 +46,7 @@ const BODY = `await wait(500); const g = window.__gd; if (!g || !g.BEATS) return
   const plain = c => String(typeof c === 'function' ? c() : (c ?? '')).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
   const end = i => g.stateAt(g.starts[i] + g.BEATS[i].T + 0.01), F = g.FORMULA;
   return { teach: g.TEACH ? JSON.parse(JSON.stringify(g.TEACH)) : null, chapters: g.CHAPTERS,
-    beats: g.BEATS.map((b, i) => { const e = end(i); return { i, ch: b.ch, role: b.role || null, cap: plain(b.cap), say: b.say != null, tweak: !!b.tweak, lines: b.lines != null,
+    beats: g.BEATS.map((b, i) => { const e = end(i); return { i, ch: b.ch, role: b.role || null, cap: plain(b.cap), tests: [].concat(b.tests || []), say: b.say != null, tweak: !!b.tweak, lines: b.lines != null,
       fl: e.fl ?? 0, flStep: e.flStep ?? 0, flSet: e.flSet || '', flMistake: Math.round(e.flMistake ?? 0), eq: (e.eqOp ?? 0) > 0.5 || (e.morph ?? 0) > 0.5,
       predict: b.predict ? { kind: b.predict.kind || 'predict', n: (b.predict.options || []).length, whys: (b.predict.whys || []).length, explain: !!b.predict.explain } : null }; }),
     formula: F ? { terms: Object.fromEntries(Object.entries(F.terms || {}).map(([k, v]) => [k, { why: !!v.why, unit: !!v.unit, effect: !!v.effect }])),
@@ -60,13 +62,22 @@ const str = (x, n = 12) => typeof x === 'string' && x.trim().length >= n;
 if (!P) E('the page has no window.__gd timeline: not an explainer player');
 else if (!P.teach) E('no TEACH map: declare const TEACH = { … } before the engine loop block (instructional-design.md § 1). The teaching design is part of the build, not a note on the side');
 else {
-  const T = P.teach, B = P.beats, n = B.length, skip = T.skip || {};
+  const T = P.teach, B = P.beats, n = B.length, skip = T.skip || {}, QUICK = T.mode === 'quick';
+  if (T.mode !== undefined && !QUICK) E(`TEACH.mode "${T.mode}": only 'quick' exists; leave it out for a full explainer`);
+  if (QUICK && n > 13) E(`a quick explainer has 6–12 beats after the title card, this one has ${n - 1}: cut it, or drop mode: 'quick' and teach the whole path`);
   const has = role => B.some(b => b.role === role), first = pred => { const b = B.find(pred); return b ? b.i : -1; };
 
   /* ---- the map itself ---- */
   if (!SUBJECTS.includes(T.subject)) E(`TEACH.subject "${T.subject}" is not a playbook (${SUBJECTS.join(' / ')}; subject-playbooks.md)`);
-  if (!Array.isArray(T.objectives) || T.objectives.length < 3 || T.objectives.length > 5) E('TEACH.objectives: 3–5 things the learner can DO at the end, each checkable');
+  if (!Array.isArray(T.objectives) || T.objectives.length < (QUICK ? 1 : 3) || T.objectives.length > (QUICK ? 2 : 5)) E(`TEACH.objectives: ${QUICK ? '1–2' : '3–5'} things the learner can DO at the end, each checkable`);
   else for (const o of T.objectives) if (/^\s*(understand|know|learn|be familiar|appreciate)\b/i.test(o)) W(`objective "${o.slice(0, 50)}…" names a feeling, not an action: say what the learner can do (compute, predict, trace, explain why…)`);
+  // every objective is tested by a checkpoint or the tweak (beat.tests), or says where else (testedIn)
+  if (Array.isArray(T.objectives)) {
+    const tested = new Set(B.filter(b => b.predict || b.tweak).flatMap(b => b.tests));
+    T.objectives.forEach((o, k) => { if (!tested.has(k + 1) && !str((T.testedIn || {})[k + 1])) E(`objective ${k + 1} ("${o.slice(0, 50)}…") is never tested: add tests: [${k + 1}] to the checkpoint that tests it, or say where it is tested in TEACH.testedIn`); });
+    for (const b of B) { if (b.tests.some(x => !(x >= 1 && x <= T.objectives.length))) E(`beat ${b.i}: tests ${JSON.stringify(b.tests)} is not a list of objective numbers (1–${T.objectives.length})`);
+      if (b.tests.length && !b.predict && !b.tweak) E(`beat ${b.i}: tests is set, but the beat asks nothing (only a checkpoint or the tweak can test)`); }
+  }
   for (const k of ['why', 'what', 'how']) if (!str(T[k], 20)) E(`TEACH.${k}: one sentence on ${{ why: 'the problem this concept exists to solve', what: 'what it is and what it is made of', how: 'how it works inside, step by step' }[k]}`);
 
   /* ---- stages: present, in a teachable order, or skipped for a stated reason ---- */
@@ -81,7 +92,7 @@ else {
     need('example', 'a concrete case is worked through step by step, nothing skipped');
     need('consolidate', 'end with the whole picture, a new case and a question that needs reasoning');
     if (at('intuition') < 0 && at('build') < 0) E('no "intuition" or "build" stage: the idea has to be constructed before it is formalised');
-    for (const s of STAGES) if (at(s) < 0 && !['hook', 'problem', 'example', 'consolidate', 'intuition', 'build'].includes(s) && !str(skip[s])) E(`stage "${s}" is neither in TEACH.stages nor in TEACH.skip with a reason (skipping is fine when the subject doesn't need it; say why)`);
+    if (!QUICK) for (const s of STAGES) if (at(s) < 0 && !['hook', 'problem', 'example', 'consolidate', 'intuition', 'build'].includes(s) && !str(skip[s])) E(`stage "${s}" is neither in TEACH.stages nor in TEACH.skip with a reason (skipping is fine when the subject doesn't need it; say why)`);
     if (at('hook') > 0) E('the hook is not the first chapter');
     if (at('problem') >= 0 && at('formal') >= 0 && at('problem') > at('formal')) E('"formal" comes before "problem": the definition or formula arrives before the learner knows what it is for');
     const idea = Math.min(...['intuition', 'build'].map(at).filter(x => x >= 0));
@@ -91,7 +102,7 @@ else {
     const firstFormal = first(b => b.fl > 0.5 || b.eq || b.role === 'derive'), probCh = at('problem');
     if (firstFormal >= 0 && probCh >= 0 && B[firstFormal].ch < probCh) E(`beat ${firstFormal} shows a formula or derivation before the problem chapter ("${P.chapters[probCh]}")`);
     if (firstFormal >= 0 && B[firstFormal].ch === 0 && chStages.length > 1) E(`beat ${firstFormal}: a formula in the opening chapter. Start from the situation; the notation comes once it is shorthand for something seen`);
-    const ex = beatsOf('example').length; if (at('example') >= 0 && ex < 4) W(`the worked-example stage has ${ex} beat(s): solve it step by step, one operation per beat, every intermediate result on screen`);
+    const ex = beatsOf('example').length; if (at('example') >= 0 && ex < (QUICK ? 2 : 4)) W(`the worked-example stage has ${ex} beat(s): solve it step by step, one operation per beat, every intermediate result on screen`);
   }
   const opening = B.slice(1, 4).find(b => /\b(is|are) (the process of|defined as|a (technique|method|procedure|process|way|type|kind|class) (of|for|to|that|which))\b/i.test(b.cap));
   if (opening) E(`beat ${opening.i} opens with a definition ("${opening.cap.slice(0, 70)}…"). Open with the situation and the problem; define the term once the learner has seen what it names`);
@@ -105,20 +116,21 @@ else {
     practice: has('apply') || B.some(b => b.lines) || B.some(b => b.tweak),
     critical: has('limit') || has('misconception') || B.some(b => b.predict && b.predict.kind === 'error'),
   };
-  for (const l of LEVELS) if (!levels[l] && !str(skip[l])) E(`level "${l}" has no evidence in the player (${{ maths: 'a derive beat, an equation card or a Math Formula visit', practice: "a role: 'apply' beat, a code walkthrough or a tweak", critical: "a role: 'limit' or 'misconception' beat, or a find-the-mistake checkpoint" }[l]}) and no reason in TEACH.skip.${l}`);
-  if (!levels.operation) W('operational level is thin: fewer than 4 beats in the example and mechanism stages. Can the learner say what happens inside, step by step?');
+  if (!QUICK) for (const l of LEVELS) if (!levels[l] && !str(skip[l])) E(`level "${l}" has no evidence in the player (${{ maths: 'a derive beat, an equation card or a Math Formula visit', practice: "a role: 'apply' beat, a code walkthrough or a tweak", critical: "a role: 'limit' or 'misconception' beat, or a find-the-mistake checkpoint" }[l]}) and no reason in TEACH.skip.${l}`);
+  if (!QUICK && !levels.operation) W('operational level is thin: fewer than 4 beats in the example and mechanism stages. Can the learner say what happens inside, step by step?');
   if (!has('apply') && !str(skip.apply) && stagesFlat.includes('apply')) W("the apply stage has no beat tagged role: 'apply' (one real use, shown working on the stage, not a list)");
 
   /* ---- examples ---- */
   const X = T.examples || {};
   if (!str(X.worked)) E('TEACH.examples.worked: name the running example that is solved step by step');
-  if (!str(X.transfer) && !has('transfer')) E("no transfer example: a new case run through the whole mechanism (TEACH.examples.transfer and a role: 'transfer' beat)");
+  if (QUICK) { /* a quick explainer may end on its one checkpoint */ }
+  else if (!str(X.transfer) && !has('transfer')) E("no transfer example: a new case run through the whole mechanism (TEACH.examples.transfer and a role: 'transfer' beat)");
   else if (str(X.transfer) && !has('transfer') && !has('check')) W("TEACH.examples.transfer is planned but no beat is tagged role: 'transfer'");
-  if (!str(X.contrast) && !str(X.edge) && !has('limit')) W('no contrast or edge example: one case where the intuitive assumption is wrong teaches more than three where it is right');
+  if (!QUICK && !str(X.contrast) && !str(X.edge) && !has('limit')) W('no contrast or edge example: one case where the intuitive assumption is wrong teaches more than three where it is right');
 
   /* ---- misconceptions and analogies ---- */
   const M = T.misconceptions || [];
-  if (M.length < 2) E('TEACH.misconceptions: at least 2 wrong beliefs learners really hold, each with what on screen breaks it');
+  if (M.length < (QUICK ? 1 : 2)) E('TEACH.misconceptions: at least 2 (quick: 1) wrong beliefs learners really hold, each with what on screen breaks it');
   for (const m of M) if (!str(m.belief) || !str(m.fix)) E(`misconception ${JSON.stringify(m).slice(0, 60)}… needs belief and fix`);
   if (T.analogy === undefined) E('TEACH.analogy: null if no analogy is used, or { is, maps, breaks }');
   else if (T.analogy) {
@@ -129,7 +141,7 @@ else {
 
   /* ---- checkpoints: enough, varied, spread out, each wrong option explained ---- */
   const C = B.filter(b => b.predict), kinds = [...new Set(C.map(b => b.predict.kind))];
-  const lo = n < 18 ? 2 : 3, hi = Math.max(4, Math.floor(n / 5));
+  const lo = QUICK ? 1 : n < 18 ? 2 : 3, hi = Math.max(4, Math.floor(n / 5));
   if (C.length < lo) E(`${C.length} checkpoint(s) in ${n} beats: at least ${lo}. Watching is not understanding`);
   if (C.length > hi) W(`${C.length} checkpoints in ${n} beats (more than about one in five): a quiz interrupts the story`);
   if (kinds.length < Math.min(3, C.length)) W(`checkpoints use ${kinds.length} kind(s) (${kinds.join(', ')}): vary them (${KINDS.join(' / ')}); a numeric or explain question tests what multiple choice can't`);
@@ -142,7 +154,7 @@ else {
   if (run > 14) gaps.push(`${runStart}–${n - 1}`);
   if (gaps.length) W(`no checkpoint for more than 14 beats (${gaps.join(', ')}): ask the learner to think before the next reveal`);
   const chk = B.filter(b => b.role === 'check');
-  if (!chk.length || !chk.some(b => b.predict)) W("no mastery check: one checkpoint near the end tagged role: 'check' that needs reasoning on a new case");
+  if (!QUICK && (!chk.length || !chk.some(b => b.predict))) W("no mastery check: one checkpoint near the end tagged role: 'check' that needs reasoning on a new case");
 
   /* ---- mathematics: the formula protocol ---- */
   if (P.formula) {
@@ -163,8 +175,8 @@ else {
   else if (T.simplified.length && !B.some(b => /simplif|toy|\breal\b|in practice|production|actual|by hand|tiny|scaled.down|full.size/i.test(b.cap))) W('TEACH.simplified lists simplifications but no caption tells the learner (one caption: what is simplified, and what the real thing does)');
   const K = T.connects || {};
   if (!Array.isArray(K.needs) || !Array.isArray(K.next) || !K.next.length) E('TEACH.connects: { needs: [prerequisite ideas], next: [what this leads to] }');
-  if (!has('connect')) W("no beat tagged role: 'connect': close with the map of how this idea ties to what came before and what comes next (built from the stage's own objects)");
-  if (!has('limit') && !has('misconception') && !str(skip.limits)) W("no role: 'limit' or 'misconception' beat: show where the concept fails or what people get wrong about it");
+  if (!QUICK && !has('connect')) W("no beat tagged role: 'connect': close with the map of how this idea ties to what came before and what comes next (built from the stage's own objects)");
+  if (!QUICK && !has('limit') && !has('misconception') && !str(skip.limits)) W("no role: 'limit' or 'misconception' beat: show where the concept fails or what people get wrong about it");
 
   P.levels = levels; P.kinds = kinds; P.checkpoints = C.length;
 }
@@ -187,7 +199,7 @@ else {
     console.log('  2. Why, not what. Does every mechanism caption say why it happens, what to notice or what it means, not just what moved?');
     console.log('  3. One new idea per beat, and every term defined before its first use?');
     console.log('  4. The worked example: is every intermediate result on screen, and is the reason for each operation said?');
-    for (const o of T.objectives || []) console.log(`  5. Objective "${o}": which beat or checkpoint tests it?`);
+    (T.objectives || []).forEach((o, k) => console.log(`  5. Objective "${o}": does ${B.filter(b => b.tests.includes(k + 1)).map(b => 'beat ' + b.i).join(', ') || (T.testedIn || {})[k + 1]} really test it, or only recall?`));
     for (const m of T.misconceptions || []) console.log(`  6. Misconception "${m.belief}": is it really broken on screen by "${m.fix}"?`);
     if (T.analogy) console.log(`  7. Analogy "${T.analogy.is}": are its mapping and its breaking point both said on screen?`);
     console.log('  8. Does each animation show the real mechanism (what moves, splits or adds on screen is what the algorithm moves, splits or adds)?');

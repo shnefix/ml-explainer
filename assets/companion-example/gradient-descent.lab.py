@@ -25,13 +25,13 @@ y = np.array([0., 3., 3.])
 
 def loss(w, b):
     r = (w * x + b) - y              # the misses r_i = y_hat_i - y_i
-    return np.mean(r ** 2)           # L = (1/3) sum r_i^2
+    return np.mean(r ** 2)           # L = (1/3) sum r_i^2  #? the loss: average the squared misses
 
 
 def grad(w, b):
     r = (w * x + b) - y
-    dw = 2 * np.mean(r * x)          # dL/dw = (2/3) sum r_i x_i   (chain rule: d(r^2)/dw = 2r * x)
-    db = 2 * np.mean(r)              # dL/db = (2/3) sum r_i       (d(r^2)/db = 2r * 1)
+    dw = 2 * np.mean(r * x)          # dL/dw = (2/3) sum r_i x_i   (chain rule: d(r^2)/dw = 2r * x)  #? the slope along w: chain rule on r², averaged over the points
+    db = 2 * np.mean(r)              # dL/db = (2/3) sum r_i       (d(r^2)/db = 2r * 1)  #? the slope along b: same rule, but what does r change by when b moves?
     return np.array([dw, db])
 
 
@@ -76,7 +76,7 @@ angle = np.degrees(np.arccos((-g0) @ to_min / (np.linalg.norm(g0) * np.linalg.no
 check("x_angle_to_min", angle, 1)                      # 11.3 degrees off
 
 # one step
-w1, b1 = np.array([w0, b0]) - lr * g0
+w1, b1 = np.array([w0, b0]) - lr * g0  #? one update: from (w0, b0), against the gradient g0, scaled by lr
 check("w1", w1, 1)                            # -1.0 -> 0.0
 check("b1", b1, 1)                            #  4.5 -> 3.0
 check("L1", loss(w1, b1))                     # 10.92 -> 3.00
@@ -116,7 +116,7 @@ check("diverge_lr", 2 / lam_b, 1)             # 1.0: b blows up
 
 # the per-direction error factor (1 - lr * lambda), the "why" behind the learning-rate chapter
 for name, eta in [("main", 0.3), ("big", 0.9), ("diverge", 1.2), ("small", 0.02)]:
-    fw, fb = 1 - eta * lam_w, 1 - eta * lam_b
+    fw, fb = 1 - eta * lam_w, 1 - eta * lam_b  #? the factor each distance to the minimum is multiplied by per step, along w and along b
     check(f"x_factor_b_{name}", fb)
     check(f"x_factor_w_{name}", fw)
 # with a quadratic loss the update is exactly e_{k+1} = (1 - eta*lambda) e_k per direction:

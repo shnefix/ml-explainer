@@ -19,12 +19,15 @@
              6–15 cards, no empty or duplicate fronts, MathJax delimiters \( \) / \[ \] balanced and no $…$, no raw < outside tags
     roles    beat roles are valid (bridge / derive / transfer / limit / check / analogy / apply / misconception / connect), at most 3 bridge beats
 
+    practice the lab's "#? hint" lines become <stem>.practice.py (3–8 blanks); it must run, and stop at blank 1
+
   Prints errors (must fix) and warnings. Exit 1 if any error.
 */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makePractice, checksIn, runPy } from './practice.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -65,6 +68,17 @@ else {
   if (CHECKS.length < 3) E('lab', `${CHECKS.length} CHECK lines (need ≥ 3: every number the player states)`);
   if (!torch) E('lab', 'no "TORCH ok | skipped (…) | n/a (…)" line (implementation-bridge.md § 3)');
   const dup = CHECKS.map(c => c.name).filter((n, i, a) => a.indexOf(n) !== i);
+  if (r.status === 0) {
+    const p = makePractice(readFileSync(F.lab, 'utf8'), checksIn(out), basename(F.lab)), file = stem + '.practice.py';
+    area('practice').info.blanks = p.blanks;
+    for (const e of p.errors) E('practice', e);
+    if (!p.errors.length && !p.blanks) W('practice', 'no "#? hint" lines in the lab, so there is no practice version: mark 3–8 key lines (implementation-bridge.md § 7)');
+    else if (!p.errors.length) {
+      if (p.blanks < 3 || p.blanks > 8) W('practice', `${p.blanks} blanks (aim for 3–8: the steps that carry the mechanism)`);
+      writeFileSync(file, p.text); const t = runPy(basename(file), dirname(resolve(file)));
+      if (t.status === 0 || !/Blank \d+:/.test(t.stderr)) E('practice', 'the practice file should stop at its first blank, but ' + (t.status === 0 ? 'it ran to the end (is a blank inside code that never runs?)' : 'it failed: ' + t.stderr.trim().split('\n').pop()));
+    }
+  }
   if (dup.length) W('lab', 'duplicate CHECK names: ' + [...new Set(dup)].join(', '));
 }
 

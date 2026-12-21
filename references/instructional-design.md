@@ -1,13 +1,13 @@
 # Instructional design: decide how to teach before deciding what to show
 
-A good-looking explainer can still leave a learner who *recognises* the concept but can't *explain*, *reason about* or *reproduce* it. This file is the method that prevents that. It runs **before** the plan sheet's visual decisions and **before any code**. Its output is the **teaching map**, which is written into the player as `const TEACH = {…}` and checked by `scripts/teach.mjs`. The plan sheet, the beat script, the companion and the final review are all checked against it.
+A good-looking explainer can still leave a learner who *recognises* the concept but can't *explain*, *reason about* or *reproduce* it. This file is the method that prevents that. It runs **before any code**. Its output is the **plan**: the teaching map, whose checkable part is written into the player as `const TEACH = {…}` and audited by `scripts/teach.mjs`, and the visual and technical decisions that follow from it.
 
 The standard: **a learner who starts with little or nothing ends able to say what the concept is, why it exists, how it works inside, how the maths describes it, how to use it, where it fails and what it connects to**, and can run it by hand on a new input.
 
 The voice to aim for is one exceptional teacher: a storyteller's intuition, a professor's precision, an engineer's sense of what matters in practice, and the habit of noticing when an explanation didn't land and saying it another way.
 
 ## Contents
-1. The teaching map (write this first; it becomes `TEACH`)
+1. The plan (write this first; its teaching half becomes `TEACH`)
 2. Why, what, how: the concept questions
 3. Choosing the treatment for each concept
 4. Examples: the ladder and the five rules
@@ -19,41 +19,57 @@ The voice to aim for is one exceptional teacher: a storyteller's intuition, a pr
 10. The ending: organise, transfer, check
 11. The self-review (two readers)
 12. Concept connections
+13. Beat roles
+14. Transfer: does it work beyond the running example?
+15. Engineering and research connections
+16. Quick mode
 
 ---
 
-## 1. The teaching map
+## 1. The plan
 
-Write it before the plan sheet (`learning-method.md` § 2). Keep each line short.
+Write it in your scratch notes, one short line per entry. If the learner has saved results (`review.mjs profile`), start from their weak spots: a weak idea this topic depends on gets a bridge beat and a checkpoint. The plan is also the outline of the study notes.
 
 ```
+TEACHING
 Subject:               the playbook (subject-playbooks.md): what this kind of subject needs shown
-Objectives (can-do):   3–5 statements of what the learner can DO at the end, each checkable
+Phenomenon, question:  one sentence on what the viewer SEES happen; the concrete opening question
+Objectives (can-do):   3–5 statements of what the learner can DO at the end, each checkable, and the checkpoint that tests each
                        ("given a merge list, tokenize a new word by hand"; not "understand BPE")
 Why / What / How:      one sentence each (§ 2)
-Components:            the smallest concepts the mechanism is made of (6–15), one line each
-Dependencies:          for each component, what it needs first  → the teaching order is a topological sort
-Prerequisites:         components the profile doesn't cover, with their rung (prerequisites.md)
+Components:            the smallest concepts the mechanism is made of (6–15), and what each needs first
+                       → the teaching order is a topological sort
+Prerequisites:         the ones the profile doesn't cover → clause / bridge beat / companion / separate episode, with the reason
+                       (prerequisites.md § 3; at most 3 bridge beats)
 Hard parts:            the 1–3 components where learners usually fail, and why
 Misconceptions:        3–6 wrong beliefs, each with the beat that breaks it
-Distinctions:          pairs that get confused and must be separated on screen
-                       (training vs inference, token ID vs embedding, speed vs velocity, average vs worst case)
-Treatment per component: concrete example / animation / maths (inline, stage or lab) / code / experiment / analogy (§ 3)
-Stages:                which of the ten stages each chapter carries, and which are skipped and why (§ 6)
-Levels:                how deep each of the six levels goes for this subject (§ 6)
-Examples:              the ladder (§ 4): intro, worked, contrast, edge/failure, transfer
+Distinctions:          pairs that must be separated on screen (training vs inference, token ID vs embedding, average vs worst case)
+Stages, levels:        what each chapter carries; what is skipped and why (§ 6)
+Examples:              the ladder (§ 4): intro, worked, contrast, edge/failure, transfer (§ 14)
 Analogy:               none, or: what it stands for · what maps onto what · where it breaks (§ 9)
-Checkpoints:           3–6 questions, their kinds and where they fall (§ 8); the last is the mastery check
-Simplified:            what the picture leaves out compared with the real thing, and the caption that says so
-Connections:           what this needs, what it leads to (§ 12)
+Checkpoints:           3–6, their kinds, their beats (§ 8); the last is the mastery check
+Limit, connections:    the honest failure case; what this needs and leads to (§ 12); 1–3 real systems (§ 15)
+Simplified:            what the picture leaves out, and the caption that says so (scientific-accuracy.md § 3)
+
+VISUAL AND TECHNICAL
+Running example:       the real thing, its smallest instance (exact values), what the viewer watches happen to it (style-guide.md § 7)
+Naive attempt:         and how it fails, with a number
+Representation, hero:  3D / 2D / grid / graph / timeline and WHY; the object that fills the stage and carries the key quantity (§ 5, § 8 there)
+Treatment:             per component: example / animation / maths / code / experiment / analogy (§ 3)
+Equations:             the 1–3 central ones, each inline / decomposed on the stage / Math Formula lab (math-formula-lab.md § 1);
+                       the 3–6 derivation steps from picture to equation and their beats; every tensor's shape
+The knob:              what the tweak beat lets the learner change
+Code:                  panel keys; lab.py sections and its 3–8 practice blanks; PyTorch: yes/no and why
+Completeness table:    every concept and operation, and the beat that first DRAWS it (style-guide.md § 9)
 ```
 
-**The map goes into the player.** The checkable part is declared as data, next to `BEATS`:
+**The teaching half goes into the player**, declared as data next to `BEATS`:
 
 ```js
 const TEACH = {
   subject: 'ml',                                   // subject-playbooks.md
   objectives: ['compute one update by hand from θ, the gradient and η', 'predict what a larger η does and say why', '…'],
+  testedIn: {},                                    // objective number → where it is tested, when no checkpoint in the player does it
   why: 'A model with wrong parameters needs a way to improve them without trying every value.',
   what: 'A rule that repeatedly moves the parameters a small step against the gradient of the loss.',
   how: 'Measure the slope at the current point, scale it by the learning rate, subtract, repeat until the slope is flat.',
@@ -67,10 +83,12 @@ const TEACH = {
 };
 ```
 
-`node scripts/teach.mjs <file>` fails the build when the map is missing, a stage is dropped without a reason, the formula arrives before the problem, the checkpoints are all one kind, or an analogy has no stated breaking point. `--review` prints the questions only a reader can answer.
+A checkpoint or tweak beat says which objectives it tests: `{ ch: 3, tests: [1], predict: {…} }` (numbers count from 1). That link is what makes the learner's saved results useful: a missed question names a weak objective.
+
+`node scripts/teach.mjs <file>` fails the build when the map is missing, an objective is tested nowhere, a stage is dropped without a reason, the formula arrives before the problem, the checkpoints are all one kind, or an analogy has no stated breaking point. `--review` prints the questions only a reader can answer.
 
 Rules:
-- **Mentioning is not explaining.** Every component on the map has a beat that *shows* it (`visual-completeness.md`). A word in a caption doesn't count.
+- **Mentioning is not explaining.** Every component on the map has a beat that *shows* it (`style-guide.md` § 9). A word in a caption doesn't count.
 - **Sequence by dependency, not by definition list.** A component is introduced only when the next step of the story needs it, and only after what it depends on. If B needs A, A comes first.
 - **One new idea at a time.** A beat that introduces two unfamiliar things is two beats.
 - **The objectives decide what's cut.** A component that serves no objective goes to the companion or nowhere.
@@ -280,3 +298,87 @@ No concept is an island, and a learner builds a map of the subject one link at a
 - **Forwards:** say what this makes possible ("this update needs a gradient for every weight; computing those is backpropagation").
 - **Keep them short.** A connection is one caption. A long digression on a related idea breaks the story; it belongs in the next episode.
 - **Close with the map** (`role: 'connect'`): a small diagram built from the stage's own objects, this concept in the centre, `TEACH.connects.needs` feeding in, `TEACH.connects.next` leading out. For gradient descent: loss function and derivative → **gradient descent** → backpropagation, learning-rate schedules, momentum.
+
+---
+
+## 13. Beat roles
+
+A beat may carry an optional `role` that names the learning move it makes. The engine ignores it. Lint checks the value, and `evals/autograde.mjs` and the companion checker read it.
+
+| `role` | The beat… |
+|---|---|
+| `'bridge'` | teaches a prerequisite in context, on the running example (`prerequisites.md` § 4) |
+| `'derive'` | shows one step of the derivation: an arithmetic line, a chain-rule link, the curvature fact |
+| `'transfer'` | changes an essential aspect of the example and shows the mechanism behave differently, or the same, for a stated reason |
+| `'limit'` | shows a failure, a counterexample or where an assumption breaks |
+| `'check'` | the mastery check at the end: a checkpoint that needs reasoning about the mechanism on a new case, not recall (§ 10) |
+| `'analogy'` | introduces an analogy; `TEACH.analogy` holds what it maps and where it breaks, and a caption within a few beats says the breaking point (§ 9) |
+| `'apply'` | shows one real use working on the stage: real code running, a real dataset, a problem solved (the apply stage) |
+| `'misconception'` | runs a common wrong belief on the example and lets it fail |
+| `'connect'` | draws the concept map: what this idea needed, what it leads to (§ 12) |
+
+```js
+{ ch: 2, set: { sliceWOp: 1, cam: V.sliceW }, role: 'bridge', cap: () => `Freeze b and vary only w…` },
+```
+
+Roles, with the stage of each chapter in `TEACH.stages`, are what `scripts/teach.mjs` reads to audit the teaching design. Roles make the learning design visible to the checks without changing the player. Don't tag a beat that doesn't do the job. The rubric grades what the beat actually does, not its tag.
+
+## 14. Transfer
+
+A learner can follow one example perfectly without grasping the general principle. Transfer separates four levels:
+
+1. understands **this example**,
+2. understands **the mechanism**,
+3. knows **when it applies**,
+4. recognises **when it behaves differently or fails**.
+
+**Every explainer gets at least one transfer scenario and, if the concept has one, one honest limit.** Choose the scenario by changing the one thing the mechanism depends on most:
+
+| Topic | Change | What it shows |
+|---|---|---|
+| Gradient descent | convex bowl → a 1-D or 2-D non-convex function | the rule is local: different starts reach different minima |
+| Attention | change one token's key (or the sentence) | the weights move because the dot products move, not because of word identity |
+| CNN | move the pattern | the feature map's peak moves with it (equivariance). Pooling then buys a little invariance |
+| PCA | uncorrelated → correlated variables; or a curved (non-linear) cloud | PC1 follows covariance; a curve breaks the linear picture |
+| Bayesian inference | change the prior | the same evidence gives a different posterior. Strong data overwhelms the prior |
+| SVM | move a point inside the margin; make the data non-separable | only support vectors matter; soft margin / kernels |
+| Backprop | change an activation (sigmoid → ReLU), or deepen the chain | gradients shrink or die multiplicatively |
+| k-means | a different initialisation; elongated clusters | local minima; the spherical-cluster assumption |
+
+**Where it goes:**
+- **In the player** when it's visual and cheap on the same stage: the CNN stroke moving, a new attention sentence, a second start point on the same surface. Tag it `role: 'transfer'`. It usually sits in chapter 5 (stress it) or chapter 6 (zoom out).
+- **In the companion** when it needs a different stage (a non-convex surface next to a convex bowl). Give it real numbers computed in `lab.py` and a "predict first" prompt.
+
+**Never manufacture a counterexample** that misrepresents the theory. Every changed scenario says *why* the result changes, in terms of the mechanism, and its numbers come from running it.
+
+## 15. Engineering and research connections
+
+The zoom-out chapter already pulls back to real scale. Use it, and the companion's "In real systems" section, to answer the questions an engineer would ask. Answer only the ones that help explain why the topic matters:
+
+- **Where is it used** in actual architectures? (attention → every transformer block; convolution → the stem of a ResNet)
+- **Why do engineers choose it** over the alternative? (the naive attempt, at scale)
+- **How is it implemented in practice?** (the framework call, the default hyperparameters, what's fused or approximated)
+- **What breaks at scale?** (O(n²) attention memory; exploding gradients in deep nets; ANN recall vs. exact search)
+- **How is it evaluated?** (loss curves, recall@k, held-out accuracy, calibration)
+- **What does it connect to next?** (SGD → momentum → Adam; dot product → cosine → vector search → RAG)
+
+Examples of a good connection set (pick 1–3, not all):
+
+| Topic | Connections that earn their place |
+|---|---|
+| Embeddings | cosine similarity → vector search → approximate nearest neighbours (HNSW) → RAG retrieval, and why embedding quality caps RAG quality |
+| Attention | one head → multi-head → the n² cost → what FlashAttention-style kernels change |
+| Gradient descent | full-batch → SGD minibatches → momentum and Adam → learning-rate schedules and warm-up |
+| CNNs | stride, padding and output-size arithmetic → pooling → feature hierarchies in a ResNet |
+
+**Avoid** a tour of every related technology. One connection explained beats five named.
+
+## 16. Quick mode
+
+For one small question ("what does softmax temperature do?", "why divide by √d?"), or when the user asks for something short. It answers **one** question well; it is not a rushed full explainer.
+
+- `TEACH.mode: 'quick'`, 6–12 beats after the title, 1–3 chapters, 1–2 objectives, at least 1 misconception. `why`, `what`, `how` as usual.
+- Four stages stay: hook, problem, example, consolidate. The others need no reason to be absent.
+- 1–2 checkpoints, together testing the objectives. The tweak beat is optional, and usually the best beat of a "what does X do" question.
+- Same frame, same real numbers, same captions, same checks (`lint`, `teach`, `frame`). No study notes, lab or cards: publish with `library.mjs` directly.
+- If it needs a derivation, a bridge beat or a third objective, it isn't small: build the full one, or answer the question and offer the full one.

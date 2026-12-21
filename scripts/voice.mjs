@@ -89,7 +89,7 @@ const total = done.reduce((s, c) => s + c.dur, 0);
 console.log(`${file}: narration embedded, ${(total / 60).toFixed(1)} min of speech, ${(bytes / 1048576).toFixed(1)} MB audio`);
 // re-publish to the user's library if this explainer is already there (a narrated version replaces the silent one)
 if (!args.includes('--dry') && !process.env.ML_VIZ_NO_LIBRARY) {
-  const reg = join(process.env.ML_VIZ_LIBRARY || '/home/claire/Documents/ml-viz', '.library.json'), slug = basename(file, '.html');
+  const reg = join(process.env.ML_VIZ_LIBRARY || join(homedir(), 'Documents', 'ml-viz'), '.library.json'), slug = basename(file, '.html');
   if (existsSync(reg) && JSON.parse(readFileSync(reg, 'utf8'))[slug]) {
     const lib = spawnSync('node', [join(HERE, 'library.mjs'), file], { encoding: 'utf8' }); process.stdout.write(lib.stdout || '');
   }

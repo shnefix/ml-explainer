@@ -15,6 +15,7 @@
     wait(ms)               sleep (real time; rAF loops keep running)
     click(sel)             scroll element to center, then click it (a DOM click: not a user gesture)
     await tap(sel)         a real mouse click at the element's centre (a user gesture: unlocks sound, fullscreen…)
+    await press(key)       a real key press on the focused element: 'Space', 'Enter', 'Tab', 'ArrowRight', 'p'…
     set(sel, value)        set an input/select value and fire input + change
     text(sel)              trimmed innerText
     tex(sel)               TeX source of the first KaTeX formula inside sel
@@ -77,6 +78,7 @@ ws.addEventListener('message', (ev) => {
   if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; errors.push((d.exception && d.exception.description || d.text).split('\n')[0] + ` @${d.lineNumber}:${d.columnNumber}`); }
   if (m.method === 'Runtime.bindingCalled' && m.params.name === '__probeShot') takeShot(m.params.payload);
   if (m.method === 'Runtime.bindingCalled' && m.params.name === '__probeTap') realTap(m.params.payload);
+  if (m.method === 'Runtime.bindingCalled' && m.params.name === '__probeKey') realKey(m.params.payload);
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') consoleErrors.push(m.params.args.map(a => a.value ?? a.description).join(' ').slice(0, 200));
 });
 const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
@@ -92,6 +94,13 @@ async function realTap(payload) {   // a real mouse press + release (counts as a
   for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
   send('Runtime.evaluate', { expression: 'window.__probeTapDone && window.__probeTapDone()' });
 }
+async function realKey(name) {
+  const K = { Space: [' ', 'Space', 32, ' '], Enter: ['Enter', 'Enter', 13, '\r'], Tab: ['Tab', 'Tab', 9], ArrowRight: ['ArrowRight', 'ArrowRight', 39], ArrowLeft: ['ArrowLeft', 'ArrowLeft', 37], Escape: ['Escape', 'Escape', 27] };
+  const [key, code, vk, txt] = K[name] || [name, 'Key' + name.toUpperCase(), name.toUpperCase().charCodeAt(0), name];
+  const o = { key, code, windowsVirtualKeyCode: vk };
+  await send('Input.dispatchKeyEvent', { type: txt ? 'keyDown' : 'rawKeyDown', ...o, ...(txt ? { text: txt } : {}) }); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...o });
+  send('Runtime.evaluate', { expression: 'window.__probeKeyDone && window.__probeKeyDone()' });
+}
 async function takeShot(path) {
   try { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path, Buffer.from(r.data, 'base64')); }
   catch (e) { errors.push('shot: ' + e.message); }
@@ -100,6 +109,7 @@ async function takeShot(path) {
 await send('Runtime.enable'); await send('Page.enable');
 await send('Runtime.addBinding', { name: '__probeShot' });
 await send('Runtime.addBinding', { name: '__probeTap' });
+await send('Runtime.addBinding', { name: '__probeKey' });
 if (flag('--offline')) { await send('Network.enable'); await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); }
 if (flag('--reduced-motion')) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: W < 768 });
@@ -116,6 +126,7 @@ const HELPERS = `
   const text = (s) => { const e = $(s); return e ? e.innerText.trim() : null; };
   const tex = (s) => { const a = document.querySelector(s + ' annotation'); return a ? a.textContent : null; };
   const shot = (path) => new Promise(r => { window.__probeShotDone = r; window.__probeShot(path); });
+  const press = (k) => new Promise(r => { window.__probeKeyDone = r; window.__probeKey(k); });
   const tap = (s) => { const e = typeof s === 'string' ? $(s) : s; if (!e) throw new Error('tap: no element ' + s); e.scrollIntoView({ block: 'center' });
     const r = e.getBoundingClientRect(); return new Promise(res => { window.__probeTapDone = res; window.__probeTap(JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 })); }); };`;
 
