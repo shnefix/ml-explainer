@@ -50,8 +50,12 @@ Question:        the concrete opening question
 Running example: the real thing (a sentence, a page, an image, documents…) and the smallest instance of it (exact values);
                  what the viewer watches happen to it (style-guide § 7)
 Naive attempt:   and how it fails, with a number
+Subject:         the playbook (subject-playbooks.md) and what it says to prioritise
 Topic type:      linear algebra / calculus / probability / statistics / optimisation /
-                 neural nets / vision / NLP / systems / algorithms   (style-guide § 8)
+                 neural nets / vision / NLP / systems / algorithms / physics   (style-guide § 8)
+Stages:          the chapters, and which of the ten stages each carries; what is skipped and why
+                 (instructional-design.md § 6). This is TEACH.stages
+Checkpoints:     3–6, their kinds (predict / concept / numeric / apply / error / explain) and their beats
 Representation:  3D / 2D / matrix-grid / graph / timeline, and WHY that one
 Hero:            the object that fills the stage and carries the key quantity
 
@@ -80,13 +84,17 @@ A beat may carry an optional `role` that names the learning move it makes. The e
 | `'derive'` | shows one step of the derivation: an arithmetic line, a chain-rule link, the curvature fact |
 | `'transfer'` | changes an essential aspect of the example and shows the mechanism behave differently, or the same, for a stated reason |
 | `'limit'` | shows a failure, a counterexample or where an assumption breaks |
-| `'check'` | the mastery check at the end: a predict that needs reasoning about the mechanism on a new case, not recall (`instructional-design.md` § 10) |
+| `'check'` | the mastery check at the end: a checkpoint that needs reasoning about the mechanism on a new case, not recall (`instructional-design.md` § 10) |
+| `'analogy'` | introduces an analogy; `TEACH.analogy` holds what it maps and where it breaks, and a caption within a few beats says the breaking point (`instructional-design.md` § 9) |
+| `'apply'` | shows one real use working on the stage: real code running, a real dataset, a problem solved (the apply stage) |
+| `'misconception'` | runs a common wrong belief on the example and lets it fail |
+| `'connect'` | draws the concept map: what this idea needed, what it leads to (`instructional-design.md` § 12) |
 
 ```js
 { ch: 2, set: { sliceWOp: 1, cam: V.sliceW }, role: 'bridge', cap: () => `Freeze b and vary only w…` },
 ```
 
-Roles make the learning design visible to the checks without changing the player. Don't tag a beat that doesn't do the job. The rubric grades what the beat actually does, not its tag.
+Roles, with the stage of each chapter in `TEACH.stages`, are what `scripts/teach.mjs` reads to audit the teaching design. Roles make the learning design visible to the checks without changing the player. Don't tag a beat that doesn't do the job. The rubric grades what the beat actually does, not its tag.
 
 ## 4. Transfer
 
@@ -140,9 +148,15 @@ Examples of a good connection set (pick 1–3, not all):
 
 ## 6. What never goes into the player
 
-The v1 page was rejected for exactly this. However much the method grows, these stay out of the player and live in the companion:
+The v1 page was rejected for being a textbook chapter cut into sections. The teaching path adds stages (apply, limits, consolidate) and checkpoints, and they all arrive **as beats of the story on the stage**, never as sections:
+- **application** is one real use shown working (`role: 'apply'`), not a list of applications,
+- **limits and misconceptions** are run on the example and seen to fail, not listed,
+- **checkpoints** are 3–6 questions placed where the learner should think before a reveal (`instructional-design.md` § 8), not a quiz block at the end,
+- **the concept map** is drawn from the stage's objects in one beat, not a glossary.
+
+These still stay out of the player and live in the companion:
 - overview and vocabulary sections, glossary lists, applications lists,
-- quizzes (pause-and-predict is the only questioning in the player),
+- a quiz section, or more than about one checkpoint per five beats,
 - long derivations with more than one line per beat on screen,
 - more than 8 lines of code in the panel,
 - reference lists and citations (the player can say "Rumelhart et al., 1986" in one caption at most).

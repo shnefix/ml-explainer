@@ -12,6 +12,7 @@
      player doesn't show, $…$ maths and a missing tab in the cards, a missing section, unhidden answers, a crashing lab,
      no TORCH line, too many cards.
   5. lint.mjs rejects an unknown beat role (skipped with --quick).
+  6. teach.mjs passes the template and fails each broken teaching design for the right reason (skipped with --quick).
   Exit 1 if anything is wrong. Takes ~1 minute (headless Chromium for the player cross-checks).
 */
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, copyFileSync } from 'node:fs';
@@ -105,6 +106,30 @@ if (!QUICK) {
     const r = JSON.parse(out);
     ok(r.errors.some(e => /role "brige"/.test(e)), 'lint reports role "brige" as an error');
   } finally { rmSync(t2, { recursive: true, force: true }); }
+}
+
+/* 6. teach.mjs: the template passes the teaching audit; broken teaching designs each fail for the right reason */
+if (!QUICK) {
+  console.log('teach.mjs');
+  const t3 = mkdtempSync(join(tmpdir(), 'mlx-selftest-'));
+  const run = (name, mutate) => {
+    const p = join(t3, name + '.html'); writeFileSync(p, mutate(readFileSync(PLAYER, 'utf8')));
+    let out; try { out = execFileSync('node', [join(S, 'teach.mjs'), p, '--json'], { encoding: 'utf8' }); } catch (e) { out = e.stdout; }
+    try { return JSON.parse(out); } catch { return { errors: ['unreadable'], warnings: [] }; }
+  };
+  try {
+    const good = run('good', s => s);
+    ok(good.errors.length === 0, `the template passes (${good.errors.length} errors: ${good.errors[0] || ''})`);
+    const cases = [
+      ['no TEACH map', s => s.replace('const TEACH = {', 'const TEACH_OFF = {'), /no TEACH map/],
+      ['formula chapter before the problem', s => s.replace("stages: ['hook', 'problem', ['intuition', 'build', 'example'], 'formal',", "stages: ['hook', 'formal', ['intuition', 'build', 'example'], 'problem',"), /"formal" comes before "problem"/],
+      ['opens with a definition', s => s.replace("cap: () => `Three data points, and a line", "cap: () => `Gradient descent is a method for minimising a loss. Three data points, and a line"), /opens with a definition/],
+      ['analogy without its breaking point', s => s.replace(/breaks: 'a real ball[^']*' \}/, "breaks: '' }"), /TEACH\.analogy\.breaks/],
+      ['stage dropped without a reason', s => s.replace("['apply', 'consolidate']]", "['consolidate']]"), /stage "apply" is neither/],
+      ['checkpoint option without a why', s => s.replace(/whys: \['∇L is the steepest way up[^\]]*\],/, ''), /every option needs its own why/],
+    ];
+    for (const [label, mutate, re] of cases) { const r = run(label.replace(/\W+/g, '-'), mutate); ok(r.errors.some(e => re.test(e)), `${label} → fails (${(r.errors.find(e => re.test(e)) || r.errors[0] || 'no error').slice(0, 70)})`); }
+  } finally { rmSync(t3, { recursive: true, force: true }); }
 }
 
 console.log(fails ? `\n${fails} self-test failure(s)` : '\nall self-tests passed');

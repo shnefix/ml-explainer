@@ -16,7 +16,7 @@ The user ranks these channels. For visuals: Welch Labs > 3Blue1Brown > StatQuest
 
 ## 1. The core difference
 
-An explainer is **one phenomenon, shown**. It isn't a web page *about* a topic. That rules out overview cards, an applications list, a quiz section, and a scrolling layout. The user rejected exactly that format (v1).
+An explainer is **one phenomenon, taught**. It isn't a web page *about* a topic. That rules out overview cards, an applications list, a quiz section, and a scrolling layout. The user rejected exactly that format (v1). What makes it exceptional is not how it looks but whether a learner comes out understanding: the teaching path in `instructional-design.md` § 6 decides the story, and this guide decides how the story looks and sounds.
 
 What it is: a full-screen player that tells one story on one stage. It has a single question, one example that stays on screen the whole time, and objects that change shape instead of being swapped out. It runs as long as the phenomenon needs and stops there. What the learner needs beyond the player (the full derivation, the lab, recall questions, cards) goes in the companion files next to it, never on the stage (`learning-method.md`).
 
@@ -57,16 +57,17 @@ What it is: a full-screen player that tells one story on one stage. It has a sin
 
 | Chapter | Taken from | On screen |
 |---|---|---|
-| 1. The question | Welch Labs | The running example, big and centred. What's wrong, measured with a real number. One question. |
-| 2. The naive attempt | Reducible | The obvious approach, run for real on the example, and where it fails or blows up. |
-| 3. Build the mechanism | Karpathy + StatQuest + 3b1b | The core, one piece per beat, on the running example. Bridge beats (`role: 'bridge'`) teach a shaky prerequisite right before its first use (`prerequisites.md`). The arithmetic shown once (`role: 'derive'`). A pause-and-predict at the key decision. Then the mechanism runs. |
-| 4. The rule | 3b1b | Rewind to one moment. The derivation's spine, one step per beat on the picture (`role: 'derive'`), then labels fly from the picture into the formula, colours unchanged (`mathematical-reasoning.md`). |
-| 5. Stress it | StatQuest + Welch Labs | Change one knob (learning rate, k, temperature…), predict first, then show the failure modes (`role: 'limit'`), then a "Your turn" tweak beat. Explain why with one deeper fact (curvature, variance…). If the stage allows, change the world too: move the pattern, change the prior, a second start (`role: 'transfer'`). |
-| 6. Zoom out | Welch Labs | Pull back to real scale (millions of parameters, a real model), naming where this runs in real systems. Then a 3-line recap. |
+| 1. The question *(hook)* | Welch Labs | The running example, big and centred. What's wrong, measured with a real number. One question. Never a definition. |
+| 2. The naive attempt *(problem)* | Reducible | The obvious approach, run for real on the example, and where it fails or blows up. The concept should feel necessary before it appears. |
+| 3. Build the mechanism *(intuition, build, example)* | Karpathy + StatQuest + 3b1b | The idea in plain terms (an analogy only with its limit, `role: 'analogy'`). Then the core, one piece per beat, on the running example, solved step by step with every intermediate result. Bridge beats (`role: 'bridge'`) teach a shaky prerequisite right before its first use (`prerequisites.md`). The arithmetic shown once (`role: 'derive'`). A pause-and-predict at the key decision. Then the mechanism runs. |
+| 4. The rule *(formal)* | 3b1b | Rewind to one moment. The derivation's spine, one step per beat on the picture (`role: 'derive'`), then labels fly from the picture into the formula, colours unchanged (`mathematical-reasoning.md`). |
+| 5. Stress it *(mechanism, limits)* | StatQuest + Welch Labs | Change one knob (learning rate, k, temperature…), predict first, then show the failure modes (`role: 'limit'`), then a "Your turn" tweak beat. Explain why with one deeper fact (curvature, variance…). If the stage allows, change the world too: move the pattern, change the prior, a second start (`role: 'transfer'`). |
+| 6. Zoom out *(apply)* | Welch Labs | One real use shown working (`role: 'apply'`): the real code running on the example, the real model's scale, a real problem solved. Not a list of applications. |
+| 7. Make it yours *(consolidate)* | instructional design | A visual recap built from the stage's objects, the concept map (`role: 'connect'`), a new input run through the whole mechanism, predicted first (`role: 'transfer'`), a reasoning question (`role: 'check'`), and the bridge to the next topic (`instructional-design.md` § 10). Can merge with 6. |
 
-| 7. Make it yours | instructional design | A visual recap built from the stage's objects (pipeline or concept map), a new input run through the whole mechanism, predicted first (`role: 'transfer'`), a reasoning question (`role: 'check'`), and the bridge to the next topic (`instructional-design.md` § 10). Can merge with 6. |
+Checkpoints fall inside chapters 3–7, one before each important reveal, in different kinds (`instructional-design.md` § 8). The first caption of every chapter is a transition: it says what the previous chapter left open.
 
-Rename the chapters to suit the topic, and merge or skip one if the phenomenon doesn't need it. A typical explainer has **20–32 beats and runs 4–6 minutes**, but length follows the phenomenon. Never pad it.
+Rename the chapters to suit the topic, and merge or skip one if the subject doesn't need it; write the stages each chapter carries into `TEACH.stages` and the reason for any skipped stage into `TEACH.skip`. A typical explainer has **24–40 beats and runs 5–8 minutes**, but length follows the subject: a simple concept is shorter, and it is never padded.
 
 ## 4. Visual language
 
@@ -123,7 +124,12 @@ The flat ones read like slides: a small diagram in a black frame, white lines, g
 
 ## 6. Writing captions
 
-Every mechanism caption says **why**, **what to notice**, **what it means** or **how it connects** to the step before; a caption that only narrates motion fails (`instructional-design.md` § 7).
+Every mechanism caption says **why**, **what to notice**, **what it means** or **how it connects** to the step before; a caption that only narrates motion fails (`instructional-design.md` § 7). It should sound like a teacher talking to one student, never like documentation.
+
+- **When the picture changes, say what changed, why, and what it means.** No animation runs on without its explanation.
+- **Open each chapter with the reason for moving on** ("We can now compute one step. But how big should a step be?").
+- **Introduce a term by pointing at the thing it names**, already on screen, and spell out an abbreviation the first time.
+- **For a hard step, explain it a second way** in the next beat rather than repeating the sentence.
 
 - One or two sentences, at most about 230 characters. The viewer reads while watching.
 - Use the same colour spans as the visuals: `<b class="cw">w</b>`, `<b class="cl">L</b>`, `<b class="cg">∇L</b>`.
@@ -195,6 +201,11 @@ If it can, use 3D (`assets/player-template.html`). If it can't, use 2D (`assets/
 | NLP | tokens as vectors, attention as a weighted landscape, context pulling vectors | 3D landscape, or a projected embedding space (labelled as such) |
 | Systems | components, data flowing, queues building, the bottleneck lighting up | 2D diagram with motion; 3D only if the space means something |
 | Algorithms | the data structure changing state step by step, a counter for the cost | 2D, with `LINEAR` steps |
+| Programming | the code beside the state it produces: variables, the call stack, references between objects | 2D, code panel open and synced |
+| Physics | the physical system moving under its real law, forces as arrows, units on every quantity | 2D side view, or 3D when the motion is spatial |
+| Economics | the curves or the table, the actors' moves animated towards the outcome | 2D graph |
+
+What each subject needs taught (not only drawn) is in `subject-playbooks.md`.
 
 **Other shapes that are often clearer than a stage of arrows:** a matrix or grid for structured data (heat-coloured, never a table of digits), a graph for relationships, a timeline for sequential mechanisms, a geometric transformation for linear maps.
 

@@ -167,7 +167,9 @@ check("lr_big", 0.9, 1)
 check("lr_diverge", 1.2, 1)
 check("lr_small", 0.02)
 for k, p in enumerate(div):
-    check(f"L_div{k}", p[2], 1)               # 10.9 -> 14.3 -> 25.0 -> 47.8 (the player rounds with JS toFixed)
+    # 10.9 -> 14.3 -> 25.0 -> 47.8 (the player rounds with JS toFixed). The player says only the first and the last;
+    # the middle ones are companion-only (x_ prefix)
+    check(f"L_div{k}" if k in (0, len(div) - 1) else f"x_L_div{k}", p[2], 1)
 check("L_small_end", small[-1][2])            # 1.86 after 30 steps: safe but slow
 assert all(b2[2] <= b1_[2] + 1e-12 for b1_, b2 in zip(main, main[1:]))   # main run: loss never goes up
 

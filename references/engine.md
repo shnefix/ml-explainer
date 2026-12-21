@@ -46,8 +46,9 @@ Both templates are complete, verified explainers: gradient descent on a 3D stage
   say: () => `...`,      // optional: what the narrator says instead of the caption (§15)
   predict: { q, options: [...], correct: 1, explain },   // optional, §6
   tweak: true,           // optional, §7
-  role: 'derive',        // optional: 'bridge' | 'derive' | 'transfer' | 'limit'. The engine ignores it;
-                         // lint validates it, and companion.mjs and autograde read it (learning-method.md § 3)
+  role: 'derive',        // optional: 'bridge' | 'derive' | 'transfer' | 'limit' | 'check' | 'analogy' | 'apply' |
+                         // 'misconception' | 'connect'. The engine ignores it; lint validates it, and teach.mjs,
+                         // companion.mjs and autograde read it (learning-method.md § 3)
 }
 ```
 
@@ -78,16 +79,33 @@ HTML labels are **always drawn on top of the 3D scene**, so they show through su
 
 Order of beats for a morph: (a) show the pieces with their labels (rewind to a clean moment if needed), (b) `set: { eqOp: 1, morph: 1 }` with T ≈ 3, (c) a beat that explains the colours with the formula still up.
 
-## 6. Pause-and-predict
+## 6. Checkpoints (pause-and-predict)
 
-Add `predict: { q, options, correct, explain }` to the beat that **asks**. The next beat shows the answer. When playback reaches `start + T`, the video pauses and the card appears (`Pick one. The video waits for you.`). After a choice, the card shows ✓ or "Not quite" plus `explain`, and a "Show me ▸" button that jumps to the next beat and plays. When scrubbing, the card is visible but nothing blocks. Use 2–4 of these per explainer, at the decisions that matter. Wrong options should be tempting misconceptions, not jokes.
+Add `predict: { kind, q, …, explain }` to the beat that **asks**. The next beat shows the answer on the stage. When playback reaches `start + T`, the video pauses and the card appears; it waits until the learner answers. After the answer the card shows the reasoning and a "Show me ▸" button that jumps to the next beat and plays. When scrubbing, the card is visible but nothing blocks. Use 3–6 per explainer, spread out, in at least three kinds (`instructional-design.md` § 8). A checkpoint can't be the last beat.
 
-Optional, and expected on new builds (`instructional-design.md` § 8):
-- `whys: [...]`, one per option: why that option is right or wrong (a wrong one names the misconception it holds). The picked option shows its why; the reveal shows all of them. Lint checks the length.
+| `kind` | Card label | Fields |
+|---|---|---|
+| `'predict'` (default), `'concept'`, `'apply'`, `'error'` | Predict / Check the idea / Apply it / Find the mistake | `options`, `correct`, `whys`, optional `retry` |
+| `'numeric'` | Work it out | `answer` (number or function, from the simulation), `tol` (default 0.01), optional `unit`, `hint` (shown after a first wrong try; one retry), `show` (how to print the answer) |
+| `'explain'` | In your own words | `points: [...]` (2–4 things a good answer contains). The learner says or types it, presses "Compare", and sees the points. Nothing is graded or stored |
+
+```js
+{ ch: 3, cap: `Your turn to run the rule once.`, predict: { kind: 'numeric',
+    q: () => `w = ${fmt(w1)}, slope = ${fmt(g1)}, η = ${ETA}. What is the new w?`, answer: () => +fmt(w2), tol: 0.011,
+    hint: 'New = old − η × slope. Mind the sign of the slope.', explain: () => `${fmt(w1)} − ${ETA} × (${fmt(g1)}) = ${fmt(w2)}.` } },
+{ ch: 6, role: 'check', cap: `Before the recap, say it yourself.`, predict: { kind: 'explain',
+    q: 'Explain to a friend why a learning rate that is too large makes the loss go up.',
+    points: ['the step is η × slope, so a big η overshoots the bottom', 'it lands higher on the other side, where the slope is steeper', 'so the next step is even bigger: it grows instead of shrinking'] } },
+```
+
+For the multiple-choice kinds (`instructional-design.md` § 8):
+- `whys: [...]`, one per option, **required**: why that option is right or wrong (a wrong one names the misconception it holds). The picked option shows its why; the reveal shows all of them. Lint checks the length; `teach.mjs` fails without them.
 - `retry: true` (3+ options, needs `whys`): the first wrong pick shows its why and lets the learner pick again before the answer. Use it when a second attempt teaches something.
-- `q`, `options`, `explain` and each `why` may be functions (formatted from the simulation).
+- `q`, `options`, `explain`, `hint`, `answer`, each `why` and each point may be functions (formatted from the simulation).
 
 ## 7. Tweak beats
+
+The tweak is the learner's experiment: they change one thing and watch the mechanism respond. With ← / → stepping one beat at a time and the chapter map, it is the "controls" of the explainer; add a control only when it lets the learner discover a relationship.
 
 `tweak: true` pauses at `start + T` and shows `#tweak` (slider, result line, Replay, Continue). During a tweak beat, `pathN` is driven by a wall clock (`userAnimStart`) instead of the timeline, so the user's run animates even while paused. `rerunUser()` [TOPIC] recomputes `PATHS.user` from the controls and writes a **computed verdict** (for example "converges, but bounces"), classified from the actual path, never hard-coded. The caption names the thresholds the viewer should look for, and those must match the simulation (check them with probe).
 
@@ -142,7 +160,7 @@ The engine's loop block exposes `window.__gd = { stateAt, BEATS, CHAPTERS, DEFAU
 9. HTML: the title text, `<title>` (2–4 words), card headings, tweak control labels, the hint. Delete overlays you don't use (and their lines in `apply`).
 10. Run `node scripts/lint.mjs` before the first screenshot pass.
 11. If a central equation gets the Math Formula lab: `FORMULA` and the `fl*` fields (§ 16, `math-formula-lab.md`).
-12. Tag beats that make a learning move with `role` (§ 2). Once the player's numbers are final, write the companion and run `scripts/companion.mjs` (`SKILL.md` step 6). It loads the player and checks that every CHECK value of the lab is shown in it.
+12. Declare `const TEACH = {…}` next to `BEATS` (one stage entry per chapter) and tag beats that make a learning move with `role` (§ 2). Run `node scripts/teach.mjs` with lint. Once the player's numbers are final, write the companion and run `scripts/companion.mjs` (`SKILL.md` step 6). It loads the player and checks that every CHECK value of the lab is shown in it.
 
 ## 14. Engine regions, sync, and the hooks a topic provides
 
@@ -159,7 +177,7 @@ The engine's loop block exposes `window.__gd = { stateAt, BEATS, CHAPTERS, DEFAU
 
 Topic code may override engine CSS after the `core` region (positions of `#predict`, `#tweak`, `#eq`, `#hint`…).
 
-**What the topic provides** (names the engine looks for): `BEATS`, `CHAPTERS`, `DEFAULTS`, `CODE`, `apply(S)`; optional `LINEAR`, `STAGE` (2D), `rerunUser()`, `onStageClick()` (2D), `scriptedCam(S)`, `TEST`. Functions must be function declarations (they're looked up with `typeof`).
+**What the topic provides** (names the engine looks for): `BEATS`, `CHAPTERS`, `DEFAULTS`, `CODE`, `apply(S)`, `TEACH` (the teaching map, `instructional-design.md` § 1; the player ignores it, `teach.mjs` audits it); optional `LINEAR`, `STAGE` (2D), `rerunUser()`, `onStageClick()` (2D), `scriptedCam(S)`, `TEST`. Functions must be function declarations (they're looked up with `typeof`).
 
 **Sync:** `node scripts/sync-engine.mjs <files…>` rewrites each region from `assets/engine/`; `--check` only reports. Lint warns when a file's regions are out of date.
 
@@ -203,6 +221,9 @@ const FORMULA = {
 - `fl` drives the door: a wipe from the centre line, then the contents settle. While `fl = 1` the room covers the stage; the caption, bar and code panel stay on top.
 - `flFocus: 'q'` or `'q,k'` lights those terms, dims the rest, and shows their note cards (`what`, then `why` in grey).
 - `flStep` reveals worked rows; the current row is lit with its `why`, earlier rows stay dimmed. Advance it by 1 per beat.
+- `terms[id].unit` (units, dimensions or shape) shows as a tag in the note; `terms[id].effect` adds a "Change it:" line saying what changing the term does.
+- `mistakes: [{ tex, why, fix }]` with state `flMistake: 1` (add `flMistake: 0` to `DEFAULTS`) shows the k-th common mistake under the formula: the wrong line struck through, why it's wrong, the corrected line. Set it back to 0 on the next beat.
+- `sets: { name: steps }` with state `flSet: 'name'` swaps the board to a variation: the same formula on a changed input.
 - `flPad` fades the intuition pad in. `pad(S, svg)` runs every frame while it's visible: redraw from `S.flFocus` / `S.flStep`.
 - `window.__gd.FORMULA` exposes the declaration; `lint.mjs` checks the visit (entry with the whole formula, every term focused, one step per beat, every step with a `why`, an exit beat).
 

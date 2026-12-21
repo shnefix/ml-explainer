@@ -4,6 +4,9 @@
      tex/steps[].tex may use  \term{id}{…}  (a symbol linked to terms[id]),  \ev{…}  (the part being evaluated, yellow)
      and  \res{…}  (the result just produced, orange). Every step needs `why`: the rule that makes the step valid.
    Optional: sets: { name: steps } for variations (phase F: change the input, solve again); state flSet picks one ('' = steps).
+             terms[id].unit (units, dimensions or shape) and .effect (what changing it does), shown in the term's note.
+             mistakes: [ { tex, why, fix? } ] common wrong readings or calculations; state flMistake = k (1-based) shows the k-th:
+             the wrong line struck through, why it is wrong, and the corrected line.
    State:  flEq 0→1 the formula itself (default 1; 0 lets phase A open on intuition, before any notation) ·
            fl 0→1 enter, 1→0 exit (a wipe; the stage is hidden while fl = 1) · flFocus 'q' or 'q,k' (others dim) ·
            flStep 0…steps.length (rows of the worked example; fractional = the row arriving) · flPad 0→1 the intuition pad.
@@ -11,7 +14,7 @@
 const FL = typeof FORMULA !== 'undefined' && document.getElementById('mlab') ? FORMULA : null;
 const flTex = s => s.replace(/\\term\{(\w+)\}\{/g, '\\htmlClass{ft ft-$1}{').replace(/\\ev\{/g, '\\htmlClass{fev}{').replace(/\\res\{/g, '\\htmlClass{fres}{');
 const flRender = s => window.katex ? katex.renderToString(flTex(s), { throwOnError: false, trust: true, strict: 'ignore', displayMode: true }) : s;
-let flFocusNow = null, flRowsNow = -1, flSetNow = null;
+let flFocusNow = null, flRowsNow = -1, flSetNow = null, flMistakeNow = -1;
 if (FL) {
   $('mlabsub').textContent = FL.sub || '';
   $('mlabeq').innerHTML = flRender(FL.tex);
@@ -41,8 +44,15 @@ function applyFormula(S) {
     el.classList.toggle('focusing', on.size > 0);
     el.querySelectorAll('#mlabeq .ft').forEach(t => t.classList.toggle('on', [...on].some(id => t.classList.contains('ft-' + id))));
     const notes = [...on].map(id => FL.terms[id]).filter(Boolean);
-    $('mlabnote').innerHTML = notes.map(n => `<div style="--tc:${n.color || 'var(--grad)'}"><b>${n.name ? flRender(n.name).replace('katex-display', 'katex-inline') : ''}</b>${n.what || ''}${n.why ? `<i>${n.why}</i>` : ''}</div>`).join('');
+    $('mlabnote').innerHTML = notes.map(n => `<div style="--tc:${n.color || 'var(--grad)'}"><b>${n.name ? flRender(n.name).replace('katex-display', 'katex-inline') : ''}</b>${n.what || ''}${n.unit ? ` <u>${n.unit}</u>` : ''}${n.why ? `<i>${n.why}</i>` : ''}${n.effect ? `<i><em>Change it:</em> ${n.effect}</i>` : ''}</div>`).join('');
     setOp($('mlabnote'), notes.length ? 1 : 0);
+  }
+  // a common mistake: the wrong line, struck through, with the reason and the fix (it takes the notes' place under the formula)
+  const wr = $('mlabwrong'), mk = Math.round(S.flMistake ?? 0), M = wr && FL.mistakes && FL.mistakes[mk - 1];
+  if (wr) {
+    if (mk !== flMistakeNow) { flMistakeNow = mk;
+      wr.innerHTML = M ? `<h4>Common mistake</h4><div class="bad">${flRender(val(M.tex))}</div><p>${val(M.why)}</p>${M.fix ? `<div class="good">${flRender(val(M.fix))}</div>` : ''}` : ''; }
+    setOp(wr, M ? clamp((f - 0.5) * 2, 0, 1) : 0); if (M) setOp($('mlabnote'), 0);
   }
   // worked example: earlier rows stay up (dimmed) so every intermediate value is still visible; the newest row is lit
   const st = clamp(S.flStep ?? 0, 0, $('mlabsteps').children.length), rows = $('mlabsteps').children, cur = Math.ceil(st - 0.001) - 1;

@@ -19,9 +19,19 @@
 #mlabnote b{color:var(--tc);margin-right:8px}
 #mlabnote b .katex-display,#mlabnote b .katex-inline{display:inline;margin:0}
 #mlabnote i{display:block;font-style:normal;color:#a7adbd;font-size:13px;margin-top:2px}
+#mlabnote u{text-decoration:none;font:500 12px "JetBrains Mono",monospace;color:#a7adbd;border:1px solid rgba(241,237,228,.2);border-radius:4px;padding:0 5px;margin-left:4px}
+#mlabnote em{font-style:normal;color:var(--step)}
+#mlabwrong{position:absolute;left:50%;top:calc(15% + clamp(90px,11vw,165px));transform:translateX(-50%);width:min(720px,calc(100vw - 32px));box-sizing:border-box;
+  border:1px solid rgba(252,98,85,.55);background:rgba(30,14,14,.92);border-radius:10px;padding:10px 16px;z-index:2}
+#mlabwrong h4{margin:0 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--loss);font-weight:700}
+#mlabwrong .katex-display{margin:2px 0;text-align:left} #mlabwrong .katex-display>.katex{text-align:left}
+#mlabwrong .bad{color:var(--loss);position:relative;display:inline-block;font-size:clamp(15px,1.7vw,22px)}
+#mlabwrong .bad::after{content:"";position:absolute;left:-4px;right:-4px;top:52%;border-top:2px solid var(--loss);transform:rotate(-2deg)}
+#mlabwrong p{margin:4px 0;font-size:14px;color:var(--chalk)}
+#mlabwrong .good{color:#83C167;font-size:clamp(15px,1.7vw,22px)}
 #mlabbody{position:absolute;left:4%;right:4%;top:max(40%,calc(15% + clamp(90px,11vw,165px) + 100px));bottom:170px;display:flex;gap:3%;opacity:var(--in)}
 #mlabpad{flex:1 1 58%;min-width:0;height:100%}
-#mlabpad text{fill:var(--chalk);font-size:15px}
+#mlabpad text:not([fill]){fill:var(--chalk)} #mlabpad text:not([font-size]){font-size:15px}
 #mlabboard{flex:1 1 40%;min-width:0;overflow:hidden}
 #mlabboard h4{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a7adbd;font-weight:600}
 #mlabboard.empty h4{opacity:0}
@@ -38,7 +48,7 @@
 #mlabsteps li.cur .fres{color:var(--step);text-shadow:0 0 12px rgba(255,159,67,.55)}
 @media (max-width:760px){
   #mlabeq{top:9%;font-size:clamp(17px,5.4vw,26px)} #mlabnote{top:calc(9% + 84px);flex-direction:column;align-items:stretch;width:calc(100vw - 32px)}
-  #mlabnote>div{max-width:none;font-size:13px;padding:5px 10px}
+  #mlabnote>div{max-width:none;font-size:13px;padding:5px 10px} #mlabwrong{top:calc(9% + 84px)}
   #mlabbody{flex-direction:column;top:max(33%,calc(9% + 84px + 130px));bottom:200px;gap:8px} #mlabpad{flex:0 0 38%} #mlabboard{flex:1 1 auto}
   #mlabsteps li .ex{font-size:13px;overflow-x:auto} #mlabpad text{font-size:20px}
 }

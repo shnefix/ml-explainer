@@ -11,7 +11,8 @@
 
   Three layers, kept apart on purpose (references/evaluation-guide.md):
     technical          does the player work? (player, lint, predict, tweak, computed, morph, nofiller, code, stage2d/3d, frame, engine)
-    educational-auto   do the learning artifacts exist and agree? (lab, torch, numbers, study, anki, transfer, roles: scripts/companion.mjs)
+    educational-auto   do the learning artifacts exist and agree? (lab, torch, numbers, study, anki, transfer, roles: scripts/companion.mjs;
+                       teach: scripts/teach.mjs, the teaching audit)
     educational-review "REVIEW <dimension>: …" lines: the rubric a grader scores 0–2 (evaluation-guide.md § 3)
     review             other free-text lines: topic-specific content checks for a grader
   None of them measures whether a learner learned anything: that needs a learner (evaluation-guide.md § 4).
@@ -58,7 +59,7 @@ const CHECKS = {
   player: () => I && I.beats >= 10 && I.chapters >= 2 ? [true, `${I.beats} beats, ${I.chapters} chapters`] : [false, 'no window.__gd timeline (or fewer than 10 beats)'],
   lint: () => { let r; try { r = JSON.parse(execFileSync('node', [join(SCRIPTS, 'lint.mjs'), file, '--json', '--no-layout'], { encoding: 'utf8' })); } catch (e) { try { r = JSON.parse(e.stdout); } catch { return [false, 'lint did not run']; } }
     return [r.errors.length === 0, r.errors.length ? r.errors.slice(0, 4).join(' | ') : `0 errors, ${r.warnings.length} warnings`]; },
-  predict: () => I ? [I.predicts >= 2 && I.predicts <= 3, `${I.predicts} predict beats`] : [false, 'no player'],
+  predict: () => I ? [I.predicts >= 3 && I.predicts <= 8, `${I.predicts} checkpoints (need 3–8)`] : [false, 'no player'],
   tweak: () => !I ? [false, 'no player'] : I.tweaks !== 1 ? [false, `${I.tweaks} tweak beats`]
     : !I.verdicts ? [false, 'tweak beat has no range input + result line'] : [I.verdicts[0] !== I.verdicts[1], `min: "${I.verdicts[0].slice(0, 80)}" · max: "${I.verdicts[1].slice(0, 80)}"`],
   computed: () => { if (!I) return [false, 'no player']; const n = I.decimalCaps.length, f = I.decimalCaps.filter(x => x.fn).length;
@@ -89,9 +90,12 @@ const CHECKS = {
     return [inPlayer > 0 || inNotes, `${inPlayer} transfer/limit beats in the player; ${inNotes ? 'a' : 'no'} Transfer and limits section in the notes`]; },
   notorch: () => { const a = comp().areas.lab, t = a && a.info.torch; return [!!t && /^TORCH n\/a/.test(t), t ? `${t} (PyTorch adds nothing to this topic, so the lab should say n/a)` : 'no TORCH line']; },
   bridge: () => { if (!I) return [false, 'no player']; const n = I.roles.filter(r => r === 'bridge').length; return [n >= 1 && n <= 3, `${n} bridge beats (need 1–3 when the learner says a prerequisite is shaky)`]; },
-  roles: () => { if (!I) return [false, 'no player']; const R = ['bridge', 'derive', 'transfer', 'limit', 'check'], bad = I.roles.filter(r => r && !R.includes(r));
+  roles: () => { if (!I) return [false, 'no player']; const R = ['bridge', 'derive', 'transfer', 'limit', 'check', 'analogy', 'apply', 'misconception', 'connect'], bad = I.roles.filter(r => r && !R.includes(r));
     const c = Object.fromEntries(R.map(r => [r, I.roles.filter(x => x === r).length]));
     return [!bad.length && c.bridge <= 3 && c.derive >= 1, `${JSON.stringify(c)}${bad.length ? ' unknown: ' + bad.join(',') : ''} (need ≥ 1 derive, ≤ 3 bridge)`]; },
+  // the teaching audit (scripts/teach.mjs): the TEACH map, the stage order, checkpoints, the formula protocol, misconceptions, connections
+  teach: () => { let r; try { r = JSON.parse(execFileSync('node', [join(SCRIPTS, 'teach.mjs'), file, '--json'], { encoding: 'utf8' })); } catch (e) { try { r = JSON.parse(e.stdout); } catch { return [false, 'teach.mjs did not run']; } }
+    return [r.errors.length === 0, r.errors.length ? r.errors.slice(0, 4).join(' | ') : `0 errors, ${r.warnings.length} warnings; stages ${r.stages.join(' → ')}`]; },
   engine: () => { if (!/@engine:/.test(src)) return [false, 'no engine regions'];
     try { execFileSync('node', [join(SCRIPTS, 'sync-engine.mjs'), '--check', file], { stdio: 'pipe' }); return [true, 'engine regions up to date']; } catch { return [false, 'engine regions out of date']; } },
 };
@@ -104,7 +108,7 @@ function comp() {
   try { COMP = JSON.parse(raw); } catch { COMP = {}; }
   COMP.areas = COMP.areas || {}; COMP.files = COMP.files || {}; return COMP;
 }
-const EDU_AUTO = new Set(['lab', 'torch', 'notorch', 'numbers', 'study', 'anki', 'transfer', 'roles', 'bridge']);
+const EDU_AUTO = new Set(['lab', 'torch', 'notorch', 'numbers', 'study', 'anki', 'transfer', 'roles', 'bridge', 'teach']);
 const expectations = ev.expectations.map(text => {
   const m = text.match(/^AUTO:\s*(\w+)/), r = text.match(/^REVIEW\s+(\w+)/);
   if (r) return { text, layer: 'educational-review', dimension: r[1], passed: null, evidence: 'score 0–2 with evaluation-guide.md § 3' };

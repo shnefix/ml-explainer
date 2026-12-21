@@ -2,7 +2,7 @@
    Needs from the topic: BEATS, CHAPTERS, CODE. Optional (function declaration): rerunUser() for the tweak beat.
    Edit here, then run scripts/sync-engine.mjs. */
 let t = 0, playing = false, speed = 1, lastBeat = -1, S_now = null;
-const answered = new Map();      // beat index → chosen option
+const answered = new Map();      // beat index → the learner's answer (option index, number, or 'said')
 let userAnimStart = performance.now();   // the tweak beat's own clock (the viewer's run animates while paused)
 
 // chapter map: one segment per chapter sized by duration, a tick per beat; click or drag to scrub
@@ -99,7 +99,7 @@ function voiceTick(S) {
   } else if (!holdVoice && !audio.paused) audio.pause();
 }
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
   else if (e.code === 'ArrowRight') $('next').click();
   else if (e.code === 'ArrowLeft') $('prev').click();
@@ -120,26 +120,50 @@ $('barshow').onclick = () => toggleBar(false);
 try { if (localStorage.getItem('mlx-nobar') === '1') document.body.classList.add('nobar'); } catch (_) {}
 if ($('tnext')) $('tnext').onclick = () => { gotoBeat(beatAt(t) + 1); setPlaying(true); };
 
-// pause-and-predict: the beat with `predict` asks; the next beat answers.
-// predict = { q, options, correct, explain, whys?: [why per option], retry?: true }
-//   whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
-//   retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
-const tried = new Map();         // beat index → wrong options already picked (retry mode)
+// checkpoints (pause-and-predict): the beat with `predict` asks and the video waits; the next beat answers on the stage.
+// predict = { kind?, q, explain, … }. kind picks the question type (instructional-design.md § 8):
+//   'predict' (default) | 'concept' | 'apply' | 'error'   multiple choice: { options, correct, whys: [why per option], retry?: true }
+//       whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
+//       retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
+//   'numeric'   the learner computes a value: { answer, tol?, unit?, hint?, show? }. One retry (with the hint), then the answer
+//   'explain'   the learner says it in their own words: { points: [what a good answer contains] }. Nothing is graded or stored
+const tried = new Map();         // beat index → wrong answers already given (retry)
 const val = x => typeof x === 'function' ? x() : x;
+const KIND_LABEL = { predict: 'Predict', concept: 'Check the idea', apply: 'Apply it', error: 'Find the mistake', numeric: 'Work it out', explain: 'In your own words' };
 function renderPredict(i) {
-  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [];
-  const whys = p.whys ? p.whys.map(val) : null, done = ans !== undefined;
-  el.innerHTML = `<div class="q">${val(p.q)}</div><div class="opts">${p.options.map((o, j) => {
-      const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
-      const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
-      return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
-    <div class="fb">${done ? (ans === p.correct ? '✓ ' : 'The answer: ') + val(p.explain)
-      : wrong.length ? 'Not quite. Read why, then pick again.' : 'Pick one. The video waits for you.'}</div>
-    ${done ? '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>' : ''}`;
-  el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
-    const j = +btn.dataset.j;
-    if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
-    answered.set(i, j); renderPredict(i); });
+  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [], done = ans !== undefined;
+  const kind = p.kind || 'predict', head = `<div class="kind">${KIND_LABEL[kind] || kind}</div><div class="q">${val(p.q)}</div>`;
+  const cont = '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>';
+  if (kind === 'numeric') {
+    const target = +val(p.answer), tol = p.tol ?? 0.01, good = v => Math.abs(v - target) <= tol + 1e-9;
+    el.innerHTML = `${head}<div class="num"><input id="pnum" type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer" ${done ? 'disabled' : ''} value="${done ? ans : wrong.length ? wrong[wrong.length - 1] : ''}">
+      ${p.unit ? `<span>${val(p.unit)}</span>` : ''}${done ? '' : '<button class="btn" id="pchk">Check</button>'}</div>
+      <div class="fb">${done ? (good(+ans) ? '✓ ' : `The answer is <b>${p.show ? val(p.show) : target}</b>. `) + val(p.explain)
+        : wrong.length ? 'Not quite. ' + (p.hint ? val(p.hint) : 'Go through it once more, then check again.') : 'Work it out, type it, press Enter. The video waits for you.'}</div>${done ? cont : ''}`;
+    const inp = $('pnum'), check = () => {
+      const v = parseFloat(inp.value.replace(',', '.').replace(/[−–]/g, '-')); if (!isFinite(v)) return;
+      if (good(v) || wrong.length >= 1) answered.set(i, v); else tried.set(i, [v]);
+      renderPredict(i); };
+    if (!done) { $('pchk').onclick = check; inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); }); }
+  } else if (kind === 'explain') {
+    el.innerHTML = head + (done
+      ? `<div class="fb">Compare with what you said. A good answer has:</div><ul class="pts">${(p.points || []).map(x => `<li>${val(x)}</li>`).join('')}</ul>${p.explain ? `<div class="fb">${val(p.explain)}</div>` : ''}${cont}`
+      : `<textarea id="ptxt" rows="3" aria-label="Your explanation" placeholder="Say it out loud, or type it here. Nothing is saved or graded."></textarea>
+         <div class="fb">Answer before you look. The video waits for you.</div><div style="margin-top:10px"><button class="btn primary" id="pshow">I've answered. Compare ▸</button></div>`);
+    if (!done) $('pshow').onclick = () => { answered.set(i, 'said'); renderPredict(i); };
+  } else {
+    const whys = p.whys ? p.whys.map(val) : null;
+    el.innerHTML = `${head}<div class="opts">${p.options.map((o, j) => {
+        const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
+        const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
+        return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
+      <div class="fb">${done ? (ans === p.correct ? '✓ ' : 'The answer: ') + val(p.explain)
+        : wrong.length ? 'Not quite. Read why, then pick again.' : 'Pick one. The video waits for you.'}</div>${done ? cont : ''}`;
+    el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
+      const j = +btn.dataset.j;
+      if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
+      answered.set(i, j); renderPredict(i); });
+  }
   const pc = $('pcont'); if (pc) pc.onclick = () => { gotoBeat(i + 1); setPlaying(true); };
 }
 
@@ -177,6 +201,17 @@ function hl(src) {
   }).join('\n');
 }
 
+// concept map (role: 'connect'): drawn from TEACH.connects = { needs: [...], next: [...] }, items 'name' or { name, why }.
+// The topic shows it with state mapOp 0→1 (add mapOp: 0 to DEFAULTS). Centre label: TEACH.name, else the page title.
+const TEACH_ = typeof TEACH !== 'undefined' ? TEACH : null;
+if (TEACH_ && TEACH_.connects && $('cmap')) {
+  const item = x => typeof x === 'string' ? `<div class="cn">${x}</div>` : `<div class="cn">${x.name}${x.why ? `<small>${x.why}</small>` : ''}</div>`;
+  const K = TEACH_.connects;
+  $('cmap').innerHTML = `<h4>How it connects</h4><div class="cgrid"><div class="ccol"><span class="cl">builds on</span>${(K.needs || []).map(item).join('')}</div>
+    <div class="carrow">→</div><div class="ccol"><div class="cn ccenter">${TEACH_.name || document.title}</div></div><div class="carrow">→</div>
+    <div class="ccol"><span class="cl">leads to</span>${(K.next || []).map(item).join('')}</div></div>`;
+}
+
 // series: <link rel="next" href="02-....html" title="..."> in <head> shows a "Next episode" button on the last beat
 const nextLink = document.querySelector('link[rel=next]');
 if (nextLink) { $('nextep').href = nextLink.getAttribute('href'); $('nextep').textContent = `Next: ${nextLink.title || 'next episode'} ▸`; }
@@ -186,6 +221,7 @@ const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padSta
 function applyChrome(S) {
   const beat = BEATS[S.beat];
   setOp($('predict'), beat.predict && S.local >= beat.T - 0.2 ? 1 : 0);
+  if ($('cmap')) setOp($('cmap'), TEACH_ && TEACH_.connects ? clamp(S.mapOp ?? 0, 0, 1) : 0);
   if ($('tweak')) setOp($('tweak'), beat.tweak && S.local >= beat.T * 0.6 ? 1 : 0);
   segEls.forEach((s, c) => { s.firstChild.style.width = (clamp((t - chStart[c]) / chDur[c], 0, 1) * 100) + '%'; });
   $('time').textContent = `${fmtClock(t)} / ${fmtClock(TOTAL)}`;

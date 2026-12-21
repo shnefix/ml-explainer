@@ -40,9 +40,27 @@ svg .mono{font-family:"JetBrains Mono",monospace}
 #title h1{font-size:clamp(30px,5vw,54px);margin:0;font-weight:700;letter-spacing:-.02em}
 #title p{color:var(--dim);font-size:clamp(15px,2vw,19px);margin:10px 0 0}
 
+/* concept map (TEACH.connects, state mapOp) */
+#cmap{left:50%;top:42%;transform:translate(-50%,-50%);max-width:min(880px,calc(100vw - 32px));width:max-content;padding:18px 22px}
+#cmap .cgrid{display:flex;align-items:center;gap:14px}
+#cmap .ccol{display:flex;flex-direction:column;gap:8px;min-width:0}
+#cmap .cl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+#cmap .cn{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:8px;padding:7px 11px;font-size:15px;min-width:150px;max-width:240px}
+#cmap .cn small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px;line-height:1.35}
+#cmap .ccenter{border-color:var(--grad);color:var(--grad);font-weight:700;font-size:18px;padding:12px 16px;box-shadow:0 0 24px rgba(244,211,69,.18)}
+#cmap .carrow{color:var(--dim);font-size:22px}
+@media (max-width:760px){ #cmap{top:40%;width:calc(100vw - 32px);padding:12px 14px} #cmap .cgrid{flex-direction:column;gap:6px;align-items:stretch}
+  #cmap .carrow{transform:rotate(90deg);text-align:center;line-height:1} #cmap .cn{max-width:none;font-size:13.5px;padding:5px 9px} #cmap .cn small{font-size:11.5px} }
+
 /* predict + tweak */
 #predict{width:100%;max-width:min(540px,calc(100vw - 32px))}
 #predict .q{font-weight:600;margin-bottom:10px}
+#predict .kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--grad);font-weight:600;margin-bottom:6px}
+#predict .num{display:flex;gap:8px;align-items:center}
+#pnum{width:120px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit;font:600 16px "JetBrains Mono",monospace}
+#ptxt{width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit;font:inherit;resize:vertical}
+#pnum:focus,#ptxt:focus{outline:none;border-color:var(--grad)}
+#predict .pts{margin:6px 0 0;padding-left:20px} #predict .pts li{margin:4px 0}
 .opts{display:flex;flex-direction:column;gap:8px}
 button{font:inherit;color:inherit}
 .opt{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:9px 12px;text-align:left;cursor:pointer}
@@ -113,7 +131,7 @@ body.nobar #barshow{display:flex}
 @media (min-width:900px){ #code{width:min(460px,calc(40vw - 32px))}
   body.codeopen #stage{width:calc(100% - min(492px,40vw)) !important}
   body.codeopen #caption{left:calc((100% - min(492px,40vw)) / 2);width:min(880px,calc(100% - min(492px,40vw) - 32px))}
-  body.codeopen .card:not(#predict){max-width:min(420px,calc(100vw - min(492px,40vw) - 32px))} }
+  body.codeopen .card:not(#predict):not(#cmap){max-width:min(420px,calc(100vw - min(492px,40vw) - 32px))} }
 #code h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 #code p{color:var(--dim);font-size:13px;margin:0 0 10px}
 #code pre{margin:0;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre;color:#d7dae0}
@@ -167,9 +185,19 @@ body.nobar #barshow{display:flex}
 #mlabnote b{color:var(--tc);margin-right:8px}
 #mlabnote b .katex-display,#mlabnote b .katex-inline{display:inline;margin:0}
 #mlabnote i{display:block;font-style:normal;color:#a7adbd;font-size:13px;margin-top:2px}
+#mlabnote u{text-decoration:none;font:500 12px "JetBrains Mono",monospace;color:#a7adbd;border:1px solid rgba(241,237,228,.2);border-radius:4px;padding:0 5px;margin-left:4px}
+#mlabnote em{font-style:normal;color:var(--step)}
+#mlabwrong{position:absolute;left:50%;top:calc(15% + clamp(90px,11vw,165px));transform:translateX(-50%);width:min(720px,calc(100vw - 32px));box-sizing:border-box;
+  border:1px solid rgba(252,98,85,.55);background:rgba(30,14,14,.92);border-radius:10px;padding:10px 16px;z-index:2}
+#mlabwrong h4{margin:0 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--loss);font-weight:700}
+#mlabwrong .katex-display{margin:2px 0;text-align:left} #mlabwrong .katex-display>.katex{text-align:left}
+#mlabwrong .bad{color:var(--loss);position:relative;display:inline-block;font-size:clamp(15px,1.7vw,22px)}
+#mlabwrong .bad::after{content:"";position:absolute;left:-4px;right:-4px;top:52%;border-top:2px solid var(--loss);transform:rotate(-2deg)}
+#mlabwrong p{margin:4px 0;font-size:14px;color:var(--chalk)}
+#mlabwrong .good{color:#83C167;font-size:clamp(15px,1.7vw,22px)}
 #mlabbody{position:absolute;left:4%;right:4%;top:max(40%,calc(15% + clamp(90px,11vw,165px) + 100px));bottom:170px;display:flex;gap:3%;opacity:var(--in)}
 #mlabpad{flex:1 1 58%;min-width:0;height:100%}
-#mlabpad text{fill:var(--chalk);font-size:15px}
+#mlabpad text:not([fill]){fill:var(--chalk)} #mlabpad text:not([font-size]){font-size:15px}
 #mlabboard{flex:1 1 40%;min-width:0;overflow:hidden}
 #mlabboard h4{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a7adbd;font-weight:600}
 #mlabboard.empty h4{opacity:0}
@@ -186,7 +214,7 @@ body.nobar #barshow{display:flex}
 #mlabsteps li.cur .fres{color:var(--step);text-shadow:0 0 12px rgba(255,159,67,.55)}
 @media (max-width:760px){
   #mlabeq{top:9%;font-size:clamp(17px,5.4vw,26px)} #mlabnote{top:calc(9% + 84px);flex-direction:column;align-items:stretch;width:calc(100vw - 32px)}
-  #mlabnote>div{max-width:none;font-size:13px;padding:5px 10px}
+  #mlabnote>div{max-width:none;font-size:13px;padding:5px 10px} #mlabwrong{top:calc(9% + 84px)}
   #mlabbody{flex-direction:column;top:max(33%,calc(9% + 84px + 130px));bottom:200px;gap:8px} #mlabpad{flex:0 0 38%} #mlabboard{flex:1 1 auto}
   #mlabsteps li .ex{font-size:13px;overflow-x:auto} #mlabpad text{font-size:20px}
 }
@@ -265,12 +293,14 @@ b.cl,b.cg,b.cs,b.cq,b.ck,b.cv{font-weight:600}
     <header><span class="badge">Math Formula</span><span id="mlabsub"></span></header>
     <div id="mlabeq"></div>
     <div id="mlabnote" class="hidden" style="opacity:0"></div>
+    <div id="mlabwrong" class="hidden" style="opacity:0"></div>
     <div id="mlabbody"><svg id="mlabpad" viewBox="0 0 640 360" aria-label="Intuition pad"></svg><div id="mlabboard" class="empty"><h4>Worked example</h4><ol id="mlabsteps"></ol></div></div>
   </section>
 <!-- @end:formula-html -->
 <!-- @engine:chrome -->
   <!-- ml-explainer engine HTML: caption, code panel, control bar. Edit here, then run scripts/sync-engine.mjs. -->
   <div id="predict" class="card"></div>
+  <div id="cmap" class="card" aria-label="Concept map" style="opacity:0"></div>
   <aside id="code" aria-label="Code for this scene"><h4>The code for this scene</h4><p id="codenote"></p><pre id="codepre"></pre><div id="codevars" aria-label="Variables at this step"></div></aside>
   <div id="caption" aria-live="polite"><div id="chapname"></div><div id="captext"></div></div>
   <a id="nextep" class="btn primary" href="#">Next episode ▸</a>
@@ -398,8 +428,11 @@ const BEATS = [
     cap: `Better: let the weights depend on the pair. Score each word by how well it lines up with bank: the dot product bank · x. The dashed lines drop each word onto bank's direction.`,
     predict: { q: 'Using bank · x as the score, which word does bank score highest?',
       options: ['river, the word that settles the meaning', 'bank itself', 'muddy, its nearest neighbour on the plane'], correct: 1,
+      whys: ['River is the word that should win, but the raw score only measures how well each arrow lines up with bank, and nothing lines up with bank better than bank.',
+        'Right: bank · bank = |bank|², and a vector always lines up best with itself.',
+        'Closeness on the plane is not the score: the dot product rewards pointing the same way and being long, and bank itself wins both.'],
       explain: `bank · bank = |bank|² = ${fmt(RAWS[3])} beats bank · river = ${fmt(RAWS[2])}. A vector always lines up well with itself.` } },
-  { ch: 1, T: 2, set: { barKind: 'raw', ...bars(RAWW), barMax: 1, rawBad: 1 },
+  { ch: 1, T: 2, set: { barKind: 'raw', ...bars(RAWW), barMax: 1, rawBad: 1 }, role: 'misconception',
     cap: () => `Itself: bank · bank = ${fmt(RAWS[3])} beats bank · river = ${fmt(RAWS[2])}. As weights, bank keeps ${pct(RAWW[3])} of itself. And the score is symmetric: river would have to care about bank exactly as much.` },
 
   { ch: 2, T: 2, set: { rawBad: 0, projOp: 0, panelOp: 0.25, qOp: 1, cam: V2.bank }, code: 'qk',
@@ -417,11 +450,14 @@ const BEATS = [
   { ch: 2, T: 2, set: { valOp: 1, projOp: 0, keyDim: 1, qOp: 0, cam: V2.chain }, code: 'values',
     cap: () => `What does each token actually send? A third vector, its <b class="cv">value</b> v = W<sub>V</sub>·x. Our W<sub>V</sub> keeps the water part and shrinks the money part to ${WV[1][1]}×.` },
   { ch: 2, dur: 6, set: {}, cap: `bank's output will be these values, each multiplied by its weight, added up.`,
-    predict: { q: "Where does bank's output, the weighted sum of the values, land?",
+    predict: { kind: 'concept', q: "Where does bank's output, the weighted sum of the values, land?",
       options: ["Exactly on river's value", "Between muddy's and river's values, nearer river", 'On the plain average, like before'], correct: 1,
+      whys: ['That needs river to take all the weight. It takes the most, not all, so the other values pull the output away from it.',
+        'Right: the weights add up to 1, so the output is a weighted average of the values, pulled hardest toward river.',
+        'The plain average weights every word ¼. These weights depend on the query, so the output leans toward river.'],
       explain: `The weights add up to 1, so it's a weighted average of the values. It lands inside their spread, pulled hardest toward river (${pct(w[2])}).` } },
   { ch: 2, T: 7, set: { chainOp: 1, chainN: 4, valOp: 0.2, arithOp: 1, arithKey: 'values' },
-    cap: () => `Scale each value by its weight and lay them head to tail: ${a2(w[0])}·v<sub>the</sub>, ${a2(w[1])}·v<sub>muddy</sub>, ${a2(w[2])}·v<sub>river</sub>, ${a2(w[3])}·v<sub>bank</sub>. The chain ends at bank's output, <b class="cs">o = ${vec(B.o)}</b>.` },
+    cap: () => `Scale each value by its weight and lay them head to tail. River's piece is the longest, because river has the biggest weight; the's is a stub. The chain ends at bank's output, <b class="cs">o = ${vec(B.o)}</b>.` },
   { ch: 2, T: 3, set: { resT: 1, arithOp: 0, valOp: 0.25, chainOp: 0.35, qOp: 0, gaugeOp: 1, cam: V2.plane },
     cap: () => `The output is added to bank's own vector (the "residual"). bank moves from ${deg(B.a0)} to ${deg(B.a1)}: it now leans clearly toward water. In this sentence, it's a riverbank.` },
   { ch: 2, T: 3, set: { allT: 1, matT: 1, chainOp: 0, valOp: 0, gaugeOp: 0, cam: V2.full }, code: 'matrix',
@@ -438,29 +474,73 @@ const BEATS = [
     cap: `Back to bank's weights and its move. The scores were divided by √2. Suppose instead they were 10 times bigger.`,
     predict: { q: "Multiply bank's scores by 10. What happens to its weights?",
       options: ['Nothing: the scores keep the same order', 'Almost all the weight goes to river', 'They spread out evenly'], correct: 1,
+      whys: ['The order stays the same, but softmax reads the gaps, not the order: gaps 10× bigger become ratios e¹⁰ times bigger.',
+        'Right: softmax turns score gaps into ratios, so 10× bigger gaps let the top score take nearly all the weight.',
+        'That is what shrinking the scores does. Growing them does the opposite.'],
       explain: 'Softmax exponentiates, so a gap between two scores becomes a ratio of e^(gap). Make the gaps 10× bigger and the top score swallows everything.' } },
-  { ch: 4, T: 3, set: { scale: SCALE0 * 10 },
+  { ch: 4, T: 3, set: { scale: SCALE0 * 10 }, role: 'limit',
     cap: () => `River takes ${pct(HOT[2], 2)}. Softmax turns score gaps into ratios, so bigger scores mean sharper weights. bank stops mixing and simply copies river's value.` },
   { ch: 4, T: 3, set: { scale: 0 },
     cap: () => `Now shrink the scale to 0. Every weight becomes ${fmt(1 / TOK.length)}: the plain average from chapter 2, back again. The scale slides attention between averaging everything and copying one token.` },
   { ch: 4, T: 2, set: { scale: SCALE0, sqrtOp: 1 },
     cap: () => { const s = SQRT[2]; return `Why √d? Real models use d = 512 or more. Dot products of random 512-number vectors spread out by about ${s.sd.toFixed(0)}, so softmax saturates: the top weight averages ${a2(s.maxRaw)}. Dividing by √512 brings it back to ${a2(s.maxScaled)}.`; } },
-  { ch: 4, T: 2, set: { sqrtOp: 0, projOp: 1, qOp: 1, gaugeOp: 0, cam: V2.wide }, tweak: true,
+  { ch: 4, T: 2, set: { sqrtOp: 0, projOp: 1, qOp: 1, gaugeOp: 0, cam: V2.wide }, tweak: true, role: 'transfer',
     cap: () => `Your turn. Drag the scale, or click a word to make it the one asking. bank's weights go nearly flat below c ≈ ${a2(C_FLAT)} and snap onto one word above c ≈ ${a2(C_HARD)}.` },
 
-  { ch: 5, T: 3, set: { projOp: 0, qOp: 0, resT: 0, allT: 1, matT: 1, maskT: 1, gaugeOp: 0, cam: V2.full }, code: 'mask',
+  { ch: 5, T: 3, set: { projOp: 0, qOp: 0, resT: 0, allT: 1, matT: 1, maskT: 1, gaugeOp: 0, cam: V2.full }, code: 'mask', role: 'apply',
     cap: () => `GPT-style models add one rule: no peeking ahead. Scores for later words become −∞, so the upper triangle gets weight 0. bank is last, so its row is unchanged; muddy now splits ${a2(ATTM[1].w[0])} / ${a2(ATTM[1].w[1])}.` },
+  { ch: 5, dur: 6, set: {}, role: 'check', cap: 'One question on a new case before we zoom out.',
+    predict: { kind: 'numeric', q: 'A sentence of 5 tokens goes through masked attention. How many of its 25 scores become −∞?', answer: 10, tol: 0.001,
+      hint: 'Each word may see itself and the words before it. Count the cells above the diagonal, row by row.',
+      explain: 'Row by row the masked cells are 4 + 3 + 2 + 1 + 0 = 10, which is n(n − 1)/2. The 4 × 4 matrix on screen masks 6 the same way.' } },
   { ch: 5, T: 3, set: { bigOp: 1 },
     cap: `Real models run this with vectors of 768 numbers or more, over thousands of tokens, in a dozen heads per layer. Here are 16 tokens with random 64-number queries and keys: same recipe, same triangle.` },
-  { ch: 5, dur: 15, T: 1.5, set: { bigOp: 0, matT: 0, panelOp: 0, planeOp: 0, arrOp: 0, tokOp: 0, refOp: 0, focusHi: 0, allT: 0, maskT: 0, recapOp: 1 },
+  { ch: 5, T: 2, set: { bigOp: 0, matT: 0, panelOp: 0, planeOp: 0, arrOp: 0, tokOp: 0, refOp: 0, focusHi: 0, allT: 0, maskT: 0, mapOp: 1 }, role: 'connect',
+    cap: 'Where this sits: attention is built from the dot product and softmax, and it is the heart of multi-head attention and of every transformer block.' },
+  { ch: 5, dur: 15, T: 1.5, set: { mapOp: 0, recapOp: 1 },
     cap: `That's attention.` },
 ];
+
+/* The teaching map (references/instructional-design.md § 1). The player ignores it; scripts/teach.mjs audits it,
+   and the engine draws the concept map (state mapOp) from TEACH.connects. Replace it for your topic. */
+const TEACH = {
+  name: 'Attention',
+  subject: 'llm',
+  objectives: [
+    'say why a word vector alone cannot settle what an ambiguous word means, and what the context has to add',
+    'compute one row of attention by hand: query · key scores, divide by √d, softmax, weighted sum of values',
+    'read softmax(QKᵀ/√d)V term by term and say what each matrix contributes',
+    'predict what the scale does to the weights, and why real models divide by √d',
+  ],
+  why: 'A word vector is the same in every sentence, so "bank" cannot know whether this sentence is about a river or money.',
+  what: 'Each token scores every other token with query · key, turns the scores into weights with softmax, and takes the weighted average of their values.',
+  how: 'Learned matrices make a query, a key and a value for each token; one matrix product scores all pairs at once, softmax normalises each row, and the rows mix the values.',
+  stages: [['hook', 'problem'], 'intuition', ['build', 'example'], 'formal', ['mechanism', 'limits'], ['apply', 'consolidate']],
+  skip: {},
+  examples: {
+    worked: 'the muddy river bank: four 2-number vectors, and the row of weights for bank',
+    contrast: 'the plain average (every word weighted ¼) and the raw dot product, where bank listens mostly to itself',
+    edge: 'the scale pushed to 0 (plain average) and to 10× (copy one word)',
+    transfer: 'the tweak: any word as the one asking, at any scale',
+  },
+  misconceptions: [
+    { belief: 'the raw dot product with each word is enough', fix: 'bank · bank beats bank · river: a vector always lines up best with itself, and the score is symmetric' },
+    { belief: 'the output is copied from the most relevant word', fix: 'the head-to-tail chain: the output is a weighted average of all the values' },
+    { belief: 'bigger scores just rescale the weights', fix: 'the 10× scale: softmax turns gaps into ratios, so the top word swallows everything' },
+  ],
+  analogy: null,
+  simplified: ['vectors have 2 numbers instead of hundreds', 'one head and one layer', 'W_K is the identity so the keys stay readable'],
+  connects: {
+    needs: [{ name: 'Dot product', why: 'how well two arrows line up' }, { name: 'Softmax', why: 'turns any scores into weights that add up to 1' }],
+    next: [{ name: 'Multi-head attention', why: 'several sets of Q, K, V side by side' }, { name: 'The transformer block', why: 'attention plus an MLP, stacked' }],
+  },
+};
 
 const DEFAULTS = {
   cam: V2.full, titleOp: 0, tokOp: 0, planeOp: 0, arrOp: 0, refOp: 0, focusHi: 0, gaugeOp: 0, meanOp: 0, collapseOp: 0,
   panelOp: 0, barKind: 'uniform', b0: 0, b1: 0, b2: 0, b3: 0, barMax: 1, rawBad: 0, projOp: 0, qOp: 0, qT: 0, keyT: 0, keyDim: 0,
   valOp: 0, chainOp: 0, chainN: 0, resT: 0, allT: 0, matT: 0, maskT: 0, bigOp: 0, arithOp: 0, arithKey: 'scores',
-  eqOp: 0, morph: 0, symOp: 0, sqrtOp: 0, recapOp: 0, scale: SCALE0,
+  eqOp: 0, morph: 0, symOp: 0, sqrtOp: 0, recapOp: 0, scale: SCALE0, mapOp: 0,
 };
 const LINEAR = new Set(['chainN']);      // advance at a steady rate, like steps
 
@@ -903,7 +983,7 @@ $('recapol').innerHTML = [
    Needs from the topic: BEATS, CHAPTERS, CODE. Optional (function declaration): rerunUser() for the tweak beat.
    Edit here, then run scripts/sync-engine.mjs. */
 let t = 0, playing = false, speed = 1, lastBeat = -1, S_now = null;
-const answered = new Map();      // beat index → chosen option
+const answered = new Map();      // beat index → the learner's answer (option index, number, or 'said')
 let userAnimStart = performance.now();   // the tweak beat's own clock (the viewer's run animates while paused)
 
 // chapter map: one segment per chapter sized by duration, a tick per beat; click or drag to scrub
@@ -1000,7 +1080,7 @@ function voiceTick(S) {
   } else if (!holdVoice && !audio.paused) audio.pause();
 }
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
   else if (e.code === 'ArrowRight') $('next').click();
   else if (e.code === 'ArrowLeft') $('prev').click();
@@ -1021,26 +1101,50 @@ $('barshow').onclick = () => toggleBar(false);
 try { if (localStorage.getItem('mlx-nobar') === '1') document.body.classList.add('nobar'); } catch (_) {}
 if ($('tnext')) $('tnext').onclick = () => { gotoBeat(beatAt(t) + 1); setPlaying(true); };
 
-// pause-and-predict: the beat with `predict` asks; the next beat answers.
-// predict = { q, options, correct, explain, whys?: [why per option], retry?: true }
-//   whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
-//   retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
-const tried = new Map();         // beat index → wrong options already picked (retry mode)
+// checkpoints (pause-and-predict): the beat with `predict` asks and the video waits; the next beat answers on the stage.
+// predict = { kind?, q, explain, … }. kind picks the question type (instructional-design.md § 8):
+//   'predict' (default) | 'concept' | 'apply' | 'error'   multiple choice: { options, correct, whys: [why per option], retry?: true }
+//       whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
+//       retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
+//   'numeric'   the learner computes a value: { answer, tol?, unit?, hint?, show? }. One retry (with the hint), then the answer
+//   'explain'   the learner says it in their own words: { points: [what a good answer contains] }. Nothing is graded or stored
+const tried = new Map();         // beat index → wrong answers already given (retry)
 const val = x => typeof x === 'function' ? x() : x;
+const KIND_LABEL = { predict: 'Predict', concept: 'Check the idea', apply: 'Apply it', error: 'Find the mistake', numeric: 'Work it out', explain: 'In your own words' };
 function renderPredict(i) {
-  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [];
-  const whys = p.whys ? p.whys.map(val) : null, done = ans !== undefined;
-  el.innerHTML = `<div class="q">${val(p.q)}</div><div class="opts">${p.options.map((o, j) => {
-      const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
-      const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
-      return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
-    <div class="fb">${done ? (ans === p.correct ? '✓ ' : 'The answer: ') + val(p.explain)
-      : wrong.length ? 'Not quite. Read why, then pick again.' : 'Pick one. The video waits for you.'}</div>
-    ${done ? '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>' : ''}`;
-  el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
-    const j = +btn.dataset.j;
-    if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
-    answered.set(i, j); renderPredict(i); });
+  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [], done = ans !== undefined;
+  const kind = p.kind || 'predict', head = `<div class="kind">${KIND_LABEL[kind] || kind}</div><div class="q">${val(p.q)}</div>`;
+  const cont = '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>';
+  if (kind === 'numeric') {
+    const target = +val(p.answer), tol = p.tol ?? 0.01, good = v => Math.abs(v - target) <= tol + 1e-9;
+    el.innerHTML = `${head}<div class="num"><input id="pnum" type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer" ${done ? 'disabled' : ''} value="${done ? ans : wrong.length ? wrong[wrong.length - 1] : ''}">
+      ${p.unit ? `<span>${val(p.unit)}</span>` : ''}${done ? '' : '<button class="btn" id="pchk">Check</button>'}</div>
+      <div class="fb">${done ? (good(+ans) ? '✓ ' : `The answer is <b>${p.show ? val(p.show) : target}</b>. `) + val(p.explain)
+        : wrong.length ? 'Not quite. ' + (p.hint ? val(p.hint) : 'Go through it once more, then check again.') : 'Work it out, type it, press Enter. The video waits for you.'}</div>${done ? cont : ''}`;
+    const inp = $('pnum'), check = () => {
+      const v = parseFloat(inp.value.replace(',', '.').replace(/[−–]/g, '-')); if (!isFinite(v)) return;
+      if (good(v) || wrong.length >= 1) answered.set(i, v); else tried.set(i, [v]);
+      renderPredict(i); };
+    if (!done) { $('pchk').onclick = check; inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); }); }
+  } else if (kind === 'explain') {
+    el.innerHTML = head + (done
+      ? `<div class="fb">Compare with what you said. A good answer has:</div><ul class="pts">${(p.points || []).map(x => `<li>${val(x)}</li>`).join('')}</ul>${p.explain ? `<div class="fb">${val(p.explain)}</div>` : ''}${cont}`
+      : `<textarea id="ptxt" rows="3" aria-label="Your explanation" placeholder="Say it out loud, or type it here. Nothing is saved or graded."></textarea>
+         <div class="fb">Answer before you look. The video waits for you.</div><div style="margin-top:10px"><button class="btn primary" id="pshow">I've answered. Compare ▸</button></div>`);
+    if (!done) $('pshow').onclick = () => { answered.set(i, 'said'); renderPredict(i); };
+  } else {
+    const whys = p.whys ? p.whys.map(val) : null;
+    el.innerHTML = `${head}<div class="opts">${p.options.map((o, j) => {
+        const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
+        const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
+        return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
+      <div class="fb">${done ? (ans === p.correct ? '✓ ' : 'The answer: ') + val(p.explain)
+        : wrong.length ? 'Not quite. Read why, then pick again.' : 'Pick one. The video waits for you.'}</div>${done ? cont : ''}`;
+    el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
+      const j = +btn.dataset.j;
+      if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
+      answered.set(i, j); renderPredict(i); });
+  }
   const pc = $('pcont'); if (pc) pc.onclick = () => { gotoBeat(i + 1); setPlaying(true); };
 }
 
@@ -1078,6 +1182,17 @@ function hl(src) {
   }).join('\n');
 }
 
+// concept map (role: 'connect'): drawn from TEACH.connects = { needs: [...], next: [...] }, items 'name' or { name, why }.
+// The topic shows it with state mapOp 0→1 (add mapOp: 0 to DEFAULTS). Centre label: TEACH.name, else the page title.
+const TEACH_ = typeof TEACH !== 'undefined' ? TEACH : null;
+if (TEACH_ && TEACH_.connects && $('cmap')) {
+  const item = x => typeof x === 'string' ? `<div class="cn">${x}</div>` : `<div class="cn">${x.name}${x.why ? `<small>${x.why}</small>` : ''}</div>`;
+  const K = TEACH_.connects;
+  $('cmap').innerHTML = `<h4>How it connects</h4><div class="cgrid"><div class="ccol"><span class="cl">builds on</span>${(K.needs || []).map(item).join('')}</div>
+    <div class="carrow">→</div><div class="ccol"><div class="cn ccenter">${TEACH_.name || document.title}</div></div><div class="carrow">→</div>
+    <div class="ccol"><span class="cl">leads to</span>${(K.next || []).map(item).join('')}</div></div>`;
+}
+
 // series: <link rel="next" href="02-....html" title="..."> in <head> shows a "Next episode" button on the last beat
 const nextLink = document.querySelector('link[rel=next]');
 if (nextLink) { $('nextep').href = nextLink.getAttribute('href'); $('nextep').textContent = `Next: ${nextLink.title || 'next episode'} ▸`; }
@@ -1087,6 +1202,7 @@ const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padSta
 function applyChrome(S) {
   const beat = BEATS[S.beat];
   setOp($('predict'), beat.predict && S.local >= beat.T - 0.2 ? 1 : 0);
+  if ($('cmap')) setOp($('cmap'), TEACH_ && TEACH_.connects ? clamp(S.mapOp ?? 0, 0, 1) : 0);
   if ($('tweak')) setOp($('tweak'), beat.tweak && S.local >= beat.T * 0.6 ? 1 : 0);
   segEls.forEach((s, c) => { s.firstChild.style.width = (clamp((t - chStart[c]) / chDur[c], 0, 1) * 100) + '%'; });
   $('time').textContent = `${fmtClock(t)} / ${fmtClock(TOTAL)}`;
@@ -1263,6 +1379,9 @@ const TEST = { ATT, ATTM, B, HOT, SQRT, C_FLAT, C_HARD, user, rerunUser };
      tex/steps[].tex may use  \term{id}{…}  (a symbol linked to terms[id]),  \ev{…}  (the part being evaluated, yellow)
      and  \res{…}  (the result just produced, orange). Every step needs `why`: the rule that makes the step valid.
    Optional: sets: { name: steps } for variations (phase F: change the input, solve again); state flSet picks one ('' = steps).
+             terms[id].unit (units, dimensions or shape) and .effect (what changing it does), shown in the term's note.
+             mistakes: [ { tex, why, fix? } ] common wrong readings or calculations; state flMistake = k (1-based) shows the k-th:
+             the wrong line struck through, why it is wrong, and the corrected line.
    State:  flEq 0→1 the formula itself (default 1; 0 lets phase A open on intuition, before any notation) ·
            fl 0→1 enter, 1→0 exit (a wipe; the stage is hidden while fl = 1) · flFocus 'q' or 'q,k' (others dim) ·
            flStep 0…steps.length (rows of the worked example; fractional = the row arriving) · flPad 0→1 the intuition pad.
@@ -1270,7 +1389,7 @@ const TEST = { ATT, ATTM, B, HOT, SQRT, C_FLAT, C_HARD, user, rerunUser };
 const FL = typeof FORMULA !== 'undefined' && document.getElementById('mlab') ? FORMULA : null;
 const flTex = s => s.replace(/\\term\{(\w+)\}\{/g, '\\htmlClass{ft ft-$1}{').replace(/\\ev\{/g, '\\htmlClass{fev}{').replace(/\\res\{/g, '\\htmlClass{fres}{');
 const flRender = s => window.katex ? katex.renderToString(flTex(s), { throwOnError: false, trust: true, strict: 'ignore', displayMode: true }) : s;
-let flFocusNow = null, flRowsNow = -1, flSetNow = null;
+let flFocusNow = null, flRowsNow = -1, flSetNow = null, flMistakeNow = -1;
 if (FL) {
   $('mlabsub').textContent = FL.sub || '';
   $('mlabeq').innerHTML = flRender(FL.tex);
@@ -1300,8 +1419,15 @@ function applyFormula(S) {
     el.classList.toggle('focusing', on.size > 0);
     el.querySelectorAll('#mlabeq .ft').forEach(t => t.classList.toggle('on', [...on].some(id => t.classList.contains('ft-' + id))));
     const notes = [...on].map(id => FL.terms[id]).filter(Boolean);
-    $('mlabnote').innerHTML = notes.map(n => `<div style="--tc:${n.color || 'var(--grad)'}"><b>${n.name ? flRender(n.name).replace('katex-display', 'katex-inline') : ''}</b>${n.what || ''}${n.why ? `<i>${n.why}</i>` : ''}</div>`).join('');
+    $('mlabnote').innerHTML = notes.map(n => `<div style="--tc:${n.color || 'var(--grad)'}"><b>${n.name ? flRender(n.name).replace('katex-display', 'katex-inline') : ''}</b>${n.what || ''}${n.unit ? ` <u>${n.unit}</u>` : ''}${n.why ? `<i>${n.why}</i>` : ''}${n.effect ? `<i><em>Change it:</em> ${n.effect}</i>` : ''}</div>`).join('');
     setOp($('mlabnote'), notes.length ? 1 : 0);
+  }
+  // a common mistake: the wrong line, struck through, with the reason and the fix (it takes the notes' place under the formula)
+  const wr = $('mlabwrong'), mk = Math.round(S.flMistake ?? 0), M = wr && FL.mistakes && FL.mistakes[mk - 1];
+  if (wr) {
+    if (mk !== flMistakeNow) { flMistakeNow = mk;
+      wr.innerHTML = M ? `<h4>Common mistake</h4><div class="bad">${flRender(val(M.tex))}</div><p>${val(M.why)}</p>${M.fix ? `<div class="good">${flRender(val(M.fix))}</div>` : ''}` : ''; }
+    setOp(wr, M ? clamp((f - 0.5) * 2, 0, 1) : 0); if (M) setOp($('mlabnote'), 0);
   }
   // worked example: earlier rows stay up (dimmed) so every intermediate value is still visible; the newest row is lit
   const st = clamp(S.flStep ?? 0, 0, $('mlabsteps').children.length), rows = $('mlabsteps').children, cur = Math.ceil(st - 0.001) - 1;
@@ -1321,7 +1447,8 @@ function applyFormula(S) {
 /* @engine:loop */
 /* ml-explainer engine: FRAME LOOP + test hook. Must be the last block of the main script.
    Needs from the topic: apply(S). Optional: scriptedCam(S) → camera to use instead of S.cam (e.g. a portrait layout),
-   TEST = { ... } extra data exposed on window.__gd for probe checks. applyFormula(S) comes from the optional formula region.
+   TEST = { ... } extra data exposed on window.__gd for probe checks,
+   TEACH = { ... } the teaching map (instructional-design.md § 1), read by scripts/teach.mjs; the player itself ignores it. applyFormula(S) comes from the optional formula region.
    Edit here, then run scripts/sync-engine.mjs. */
 addEventListener('resize', stageResize); stageResize();
 let prevNow = performance.now();
@@ -1350,7 +1477,7 @@ function frame(now) {
 }
 window.__gd = { stateAt, BEATS, CHAPTERS, DEFAULTS, CODE, starts, TOTAL, answered, seek: v => seek(v), gotoBeat,
   get t() { return t; }, setPlaying, VOICE, get voice() { return { on: voiceOn, paused: audio.paused, time: audio.currentTime, beat: audioBeat, hold: holdVoice }; }, setVoice,
-  FORMULA: typeof FORMULA !== 'undefined' ? FORMULA : null, ...(typeof TEST !== 'undefined' ? TEST : {}) };
+  FORMULA: typeof FORMULA !== 'undefined' ? FORMULA : null, TEACH: typeof TEACH !== 'undefined' ? TEACH : null, ...(typeof TEST !== 'undefined' ? TEST : {}) };
 requestAnimationFrame(frame);
 if (!REDUCED) setPlaying(true);   // with reduced motion the viewer starts it
 /* @end:loop */

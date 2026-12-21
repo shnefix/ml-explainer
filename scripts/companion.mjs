@@ -17,7 +17,7 @@
              non-empty Transfer and Sources sections
     anki     <stem>.anki.txt: Anki header lines (#separator:Tab, #html:true, #columns), the right field count on each card,
              6–15 cards, no empty or duplicate fronts, MathJax delimiters \( \) / \[ \] balanced and no $…$, no raw < outside tags
-    roles    beat roles are one of bridge / derive / transfer / limit, at most 3 bridge beats
+    roles    beat roles are valid (bridge / derive / transfer / limit / check / analogy / apply / misconception / connect), at most 3 bridge beats
 
   Prints errors (must fix) and warnings. Exit 1 if any error.
 */
@@ -44,7 +44,8 @@ const W = (a, m) => { area(a).warnings.push(m); warnings.push(`[${a}] ${m}`); };
 for (const [k, f] of Object.entries(F)) report.files[k] = f && existsSync(f) ? f : null;
 
 const norm = s => String(s).replace(/[−‒–—]/g, '-').replace(/ /g, ' ');
-const numbersIn = s => (norm(s).match(/-?\d+(?:\.\d+)?/g) || []);
+// "40,320" is one number: drop thousands separators first (a comma followed by exactly three digits), but keep "4, 6" lists apart
+const numbersIn = s => (norm(s).replace(/(\d),(?=\d{3}(?!\d))/g, '$1').match(/-?\d+(?:\.\d+)?/g) || []);
 const strip = v => v.replace(/^\+/, '');
 const abs = v => strip(v).replace(/^-/, '');
 
@@ -72,7 +73,7 @@ let P = null;
 if (F.player) {
   const body = `await wait(500); const g = window.__gd; if (!g) return null; g.setPlaying(false);
     const t = []; const add = x => { if (x != null) t.push(String(typeof x === 'function' ? x() : x)); };
-    for (const b of g.BEATS) { add(b.cap); add(b.say); if (b.predict) { add(b.predict.q); (b.predict.options || []).forEach(add); add(b.predict.explain); } }
+    for (const b of g.BEATS) { add(b.cap); add(b.say); if (b.predict) { add(b.predict.q); (b.predict.options || []).forEach(add); (b.predict.whys || []).forEach(add); (b.predict.points || []).forEach(add); add(b.predict.explain); add(b.predict.hint); add(b.predict.answer); add(b.predict.show); } }
     for (const k in (g.CODE || {})) add(g.CODE[k][1]);
     const vis = document.body.cloneNode(true); vis.querySelectorAll('script, style').forEach(e => e.remove()); add(vis.textContent);   // not the embedded narration audio
     return { text: t.join('\\n'), roles: g.BEATS.map(b => b.role || null) };`;
@@ -164,7 +165,7 @@ else {
 /* ---------- roles ---------- */
 area('roles');
 if (P) {
-  const ROLES = ['bridge', 'derive', 'transfer', 'limit', 'check'];
+  const ROLES = ['bridge', 'derive', 'transfer', 'limit', 'check', 'analogy', 'apply', 'misconception', 'connect'];
   const counts = Object.fromEntries(ROLES.map(r => [r, P.roles.filter(x => x === r).length]));
   area('roles').info = counts;
   P.roles.forEach((r, k) => { if (r && !ROLES.includes(r)) E('roles', `beat ${k}: unknown role "${r}" (use ${ROLES.join(' / ')})`); });

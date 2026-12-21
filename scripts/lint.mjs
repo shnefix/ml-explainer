@@ -9,7 +9,7 @@
     engine regions present and up to date (sync-engine --check)
   Script checks (the page's window.__gd in headless Chrome):
     every key a beat sets exists in DEFAULTS · every code key exists in CODE · chapter indices valid, no empty chapter ·
-    2–3 predict beats, exactly 1 tweak beat · predict.correct is a valid option · beat roles valid, ≤ 3 bridges · captions ≤ 230 characters ·
+    3–6 checkpoints of valid kinds, exactly 1 tweak beat · each checkpoint well-formed for its kind · beat roles valid, ≤ 3 bridges · captions ≤ 230 characters ·
     dur ≥ reading time and ≥ T + 2 · fixed-text captions with decimal numbers (should be computed functions) ·
     no page errors · title beat first, recap/empty-stage last ·
     Math Formula lab, when FORMULA is declared: entered with the whole formula, every term focused, one justified step per beat, exited before the end
@@ -62,7 +62,8 @@ const SCRIPT = `
   g.setPlaying(false);
   const plain = c => String(typeof c === 'function' ? c() : c).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
   const beats = g.BEATS.map((b, i) => ({ i, ch: b.ch, dur: b.dur, T: b.T, code: b.code, tweak: !!b.tweak,
-    predict: b.predict ? { n: b.predict.options.length, correct: b.predict.correct, whys: b.predict.whys ? b.predict.whys.length : -1, retry: !!b.predict.retry } : null,
+    predict: b.predict ? { kind: b.predict.kind || 'predict', n: (b.predict.options || []).length, correct: b.predict.correct, whys: b.predict.whys ? b.predict.whys.length : -1, retry: !!b.predict.retry,
+      answer: b.predict.answer === undefined ? null : +(typeof b.predict.answer === 'function' ? b.predict.answer() : b.predict.answer), tol: +(b.predict.tol || 0), points: (b.predict.points || []).length, explain: !!b.predict.explain } : null,
     lines: b.lines ?? null, vars: typeof b.vars === 'function',
     role: b.role || null,
     capFn: typeof b.cap === 'function', cap: plain(b.cap), setKeys: Object.keys(b.set || {}) }));
@@ -70,8 +71,29 @@ const SCRIPT = `
     codeMeta: Object.fromEntries(Object.entries(g.CODE || {}).map(([k, v]) => [k, { n: String(v[1] || '').split(String.fromCharCode(10)).length, kind: (v[2] || {}).kind || null }])) };
   if (g.FORMULA) { const F = g.FORMULA, end = i => g.stateAt(g.starts[i] + g.BEATS[i].T + 0.01);
     info.formula = { hasEl: !!document.getElementById('mlab'), terms: Object.fromEntries(Object.entries(F.terms || {}).map(([k, v]) => [k, { what: !!v.what, color: !!v.color }])),
-      steps: (F.steps || []).map(st => ({ why: !!(st.why && String(st.why).trim()), op: !!st.op, tex: st.tex || '' })),
-      seq: g.BEATS.map((b, i) => { const e = end(i); return { fl: e.fl ?? 0, focus: e.flFocus || '', step: e.flStep ?? 0 }; }) }; }
+      steps: (F.steps || []).map(st => ({ why: !!(st.why && String(st.why).trim()), op: !!st.op, tex: String(typeof st.tex === 'function' ? st.tex() : st.tex || '') })),
+      mistakes: (F.mistakes || []).map(m => ({ tex: !!m.tex, why: !!m.why })),
+      seq: g.BEATS.map((b, i) => { const e = end(i); return { fl: e.fl ?? 0, focus: e.flFocus || '', step: e.flStep ?? 0, mistake: Math.round(e.flMistake ?? 0) }; }) }; }
+  // giveaway: a numeric checkpoint whose answer is already on screen while it is asked (KaTeX is read from its TeX source)
+  info.giveaway = [];
+  const shownAt = e => { let o = 1, n = e; while (n && n !== document.body) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return 0; o *= +cs.opacity; n = n.parentElement; } return o; };
+  const numsOf = t => (t.replace(/[−–]/g, '-').replace(/([0-9]),(?=[0-9]{3}(?![0-9]))/g, '$1').match(/-?[0-9]+(?:[.][0-9]+)?/g) || []).map(Number);
+  for (const b of beats) { const p = b.predict;
+    if (!p || p.kind !== 'numeric' || !Number.isFinite(p.answer)) continue;
+    const tAsk = (b.i + 1 < g.starts.length ? g.starts[b.i + 1] : g.starts[b.i] + (b.dur || b.T || 1)) - 0.15;
+    g.seek(tAsk); await wait(450);
+    const tol = Math.max(p.tol, 1e-9), hits = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walker.nextNode());) { const el = n.parentElement, t = n.textContent;
+      if (!el || !/[0-9]/.test(t) || el.closest('#predict, #bar, script, style, .katex-html')) continue;
+      const host = el.closest('annotation') ? el.closest('.katex') : el;
+      if (!host || shownAt(host) < 0.15) continue;   // faint still reads: a dimmed future row can give the answer away
+      const r = host.getBoundingClientRect(); if (!r.width || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) continue;
+      // a single-digit answer turns up everywhere (step numbers, labels, data): count it only where it is shown as a result, after '='
+      const small = Number.isInteger(p.answer) && Math.abs(p.answer) < 10;
+      const cands = small ? (t.match(/=[ ]*[-−]?[0-9]+(?:[.][0-9]+)?/g) || []).flatMap(m => numsOf(m.slice(1))) : numsOf(t);
+      if (cands.some(x => Math.abs(x - p.answer) <= tol)) hits.push(t.replace(/[ ]+/g, ' ').trim().slice(0, 50)); }
+    if (hits.length) info.giveaway.push({ beat: b.i, answer: p.answer, where: hits.slice(0, 3) }); }
   if (!${LAYOUT}) return info;
   const vis = e => { if (!e || e.classList.contains('hidden')) return false; let o = 1, n = e;
     while (n && n !== document.body) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return false; o *= +cs.opacity; n = n.parentElement; } return o; };
@@ -114,11 +136,13 @@ if (!g || g.noHook) E('window.__gd test hook missing: keep the engine loop block
 else {
   const D = new Set(g.defaults), C = new Set(g.code);
   const predicts = g.beats.filter(b => b.predict), tweaks = g.beats.filter(b => b.tweak);
-  if (predicts.length < 2 || predicts.length > 4) W(`${predicts.length} pause-and-predict beats (aim for 2–4, including the mastery check)`);
+  if (predicts.length < 2 || predicts.length > 8) W(`${predicts.length} checkpoints (aim for 3–6, spread through the explainer, including the mastery check; teach.mjs checks kinds and spacing)`);
   if (!g.beats.some(b => b.role === 'transfer' || b.role === 'check')) W('no transfer or check beat: the ending should run a new example and ask a reasoning question (instructional-design.md § 10)');
+  for (const h of g.giveaway || []) W(`beat ${h.beat}: the numeric checkpoint's answer ${h.answer} is already on screen while it is asked (${h.where.map(x => JSON.stringify(x)).join(', ')}): hide it until the next beat answers`);
   for (const [k, m] of Object.entries(g.codeMeta || {})) if (m.kind && !['library', 'educational', 'pseudo'].includes(m.kind)) E(`CODE.${k}: kind "${m.kind}" is not library / educational / pseudo`);
   if (tweaks.length !== 1) E(`${tweaks.length} tweak beats (need exactly 1)`);
-  const ROLES = ['bridge', 'derive', 'transfer', 'limit', 'check'];
+  const ROLES = ['bridge', 'derive', 'transfer', 'limit', 'check', 'analogy', 'apply', 'misconception', 'connect'];
+  const KINDS = ['predict', 'concept', 'apply', 'error', 'numeric', 'explain'];
   const bridges = g.beats.filter(b => b.role === 'bridge').length;
   if (bridges > 3) W(`${bridges} bridge beats (max 3: a prerequisite that needs more deserves its own episode, prerequisites.md § 3)`);
   const usedCh = new Set(); let curCode = null;
@@ -127,10 +151,18 @@ else {
     for (const k of b.setKeys) if (!D.has(k)) E(`beat ${b.i}: sets "${k}", which is not in DEFAULTS (it will jump instead of animating, and scrubbing breaks)`);
     if (b.code && !C.has(b.code)) E(`beat ${b.i}: code key "${b.code}" is not in CODE`);
     if (!(b.ch >= 0 && b.ch < g.chapters.length)) E(`beat ${b.i}: chapter ${b.ch} out of range`);
-    if (b.predict && !(b.predict.correct >= 0 && b.predict.correct < b.predict.n)) E(`beat ${b.i}: predict.correct = ${b.predict.correct} is not one of its ${b.predict.n} options`);
-    if (b.predict && b.predict.n < 2) E(`beat ${b.i}: predict needs at least 2 options`);
-    if (b.predict && b.predict.whys >= 0 && b.predict.whys !== b.predict.n) E(`beat ${b.i}: predict.whys has ${b.predict.whys} entries for ${b.predict.n} options`);
-    if (b.predict && b.predict.retry && b.predict.whys < 0) E(`beat ${b.i}: predict.retry needs whys (the first wrong pick shows its why)`);
+    if (b.predict) { const p = b.predict;
+      if (!KINDS.includes(p.kind)) E(`beat ${b.i}: predict.kind "${p.kind}" is not one of ${KINDS.join(' / ')} (engine.md § 6)`);
+      else if (p.kind === 'numeric') { if (!Number.isFinite(p.answer)) E(`beat ${b.i}: a numeric checkpoint needs a finite answer (computed from the simulation)`); }
+      else if (p.kind === 'explain') { if (p.points < 2) E(`beat ${b.i}: an explain checkpoint needs points: at least 2 things a good answer contains`); }
+      else {
+        if (p.n < 2) E(`beat ${b.i}: predict needs at least 2 options`);
+        else if (!(p.correct >= 0 && p.correct < p.n)) E(`beat ${b.i}: predict.correct = ${p.correct} is not one of its ${p.n} options`);
+        if (p.whys >= 0 && p.whys !== p.n) E(`beat ${b.i}: predict.whys has ${p.whys} entries for ${p.n} options`);
+        if (p.retry && p.whys < 0) E(`beat ${b.i}: predict.retry needs whys (the first wrong pick shows its why)`);
+      }
+      if (p.kind !== 'explain' && !p.explain) W(`beat ${b.i}: checkpoint has no explain (the reasoning behind the answer)`);
+      if (b.i === g.beats.length - 1) E(`beat ${b.i}: a checkpoint can't be the last beat (the next beat answers it on the stage)`); }
     if (b.code) curCode = b.code;
     if (b.lines != null) { const L = [].concat(b.lines), key = curCode || g.code[0], m = g.codeMeta[key];
       if (m && L.some(x => !(x >= 1 && x <= m.n))) E(`beat ${b.i}: lines ${JSON.stringify(b.lines)} outside CODE.${key} (1–${m.n})`); }
@@ -178,6 +210,9 @@ function lintFormula(F) {
   if (F.steps.length < 2) W(`the worked example has ${F.steps.length} step(s): solve a real case step by step (phase D)`);
   F.steps.forEach((st, k) => { if (!st.why) E(`FORMULA.steps[${k}] has no "why": every transformation names the rule that allows it`);
     if (k > 0 && !/\\(ev|res)\{/.test(st.tex)) W(`FORMULA.steps[${k}] marks neither \\ev{} (what is evaluated) nor \\res{} (what it produced)`); });
+  (F.mistakes || []).forEach((m, k) => { if (!m.tex || !m.why) E(`FORMULA.mistakes[${k}] needs tex (the wrong line) and why (why it is wrong)`); });
+  seq.forEach((s, i) => { if (s.mistake > (F.mistakes || []).length) E(`beat ${i}: flMistake ${s.mistake} but FORMULA.mistakes has ${(F.mistakes || []).length}`);
+    if (s.mistake > 0 && !open[i]) E(`beat ${i}: a common mistake is shown while the lab is closed`); });
   const maxStep = Math.max(...seq.map(s => s.step)); if (maxStep + 0.01 < F.steps.length) W(`only ${Math.floor(maxStep)} of ${F.steps.length} worked steps are ever shown`);
 }
 

@@ -5,6 +5,7 @@ When a central, hard equation arrives, the player can **leave the stage and ente
 Engine: `engine.md` § 16. Reference build: `assets/formula-example/attention-formula.html` (the attention template with a lab visit at beats 23–37: read it before your first one).
 
 ## Contents
+0. The protocol: nine things every important formula gets
 1. Adaptive depth: inline, decompose, or the lab
 2. The visit: six phases (A–F)
 3. Visualising hard operations (the intuition pad)
@@ -13,6 +14,26 @@ Engine: `engine.md` § 16. Reference build: `assets/formula-example/attention-fo
 6. What the lab is not
 
 ---
+
+## 0. The protocol
+
+The goal is that the learner *understands* the equation and could rebuild it, not that they can recite it. Every important formula, whatever its depth of treatment (§ 1), gets these nine things in this order. In the lab each one has a place:
+
+| # | Step | The learner hears | Where it lives in a lab visit |
+|---|---|---|---|
+| 1 | **The problem** | what are we trying to compute, and why do we need to | the stage beats before the visit, and the entry caption |
+| 2 | **The whole formula** | "this is the whole thing; we'll take it apart" | phase A |
+| 3 | **Decompose** | each symbol: what it stands for, its role, its value here, its units, dimensions or shape, and what changing it does | phase B: `terms[id].what`, `.unit`, `.effect` |
+| 4 | **The relationship** | why the pieces are combined *this* way: why a minus, why a product and not a sum, why this one divides | phase B on composites (`flFocus: 'a,g'`), `terms[id].why`, the pad |
+| 5 | **Real numbers** | the running example's values, every meaningful calculation | phase D: `steps` |
+| 6 | **Animate the calculation** | the current operation lit, the expression transforming, intermediate results staying up | phase D: `\ev{}` → `\res{}`, one row per beat |
+| 7 | **Interpret** | what the final number *means* for the original problem | the last step's caption and the exit beat (phase F): the number becomes a move on the stage |
+| 8 | **Vary it** | change one variable, predict, solve again, compare | phase F0: `FORMULA.sets` + `flSet`, ideally behind a checkpoint |
+| 9 | **Common mistakes** | a wrong reading or calculation, shown, and why it's wrong | `FORMULA.mistakes` + `flMistake` |
+
+For the update rule θ ← θ − η∇J(θ): the problem first (we want parameters with a lower loss), then the whole rule, then θ, J, ∇J and η one at a time, then *why minus* and *why η multiplies*, then θ = 5, gradient 2, η = 0.1 solved to 4.8 while the point moves from 5 to 4.8, then what 4.8 means (a little lower on the curve), then a different gradient, then the mistake (adding the gradient climbs the hill).
+
+Steps 1–2 and 5–7 are never skipped. A moderate equation decomposed on the stage (§ 1) does 3–4 in one or two beats and 8–9 in a caption. `teach.mjs` warns when a lab visit has no variation, no mistake, or no term that says what changing it does.
 
 ## 1. Adaptive depth
 
@@ -42,6 +63,7 @@ One visit = these phases in order, each a beat or a few. The state fields are `f
 | **C. Intuition** | inside B | `flPad: 1` | While a term is lit, the pad *draws what it does* (§ 3): the dot product as matching parts multiplying, softmax as scores → exponentials → shares. Purpose before algebra. Where it means something, show the "what if it changed or disappeared" counterfactual with computed numbers (√dₖ removed → the top weight jumps to 0.98). |
 | **D. Worked example** | 1 per step | `flStep: 1, 2, 3…` | The running example's real numbers, solved on the board one transformation per beat (§ 4). Lint warns if a beat adds more than one step. |
 | **E. Hard operations** | inside B or D | `flPad` | An operation that symbols can't carry (Σ, ∂, ∫, a matrix product, softmax) gets its own picture on the pad *before* it's combined into the full formula (§ 3). |
+| **G. A common mistake** | 1–2 | `flMistake: 1` | `FORMULA.mistakes = [{ tex, why, fix }]`: the wrong line appears struck through, with why it's wrong and the corrected line. Choose a mistake learners really make (a sign, a swapped order, dividing by the wrong total, reading a weight as a probability of truth), compute both lines from the simulation, and let the caption say what the wrong version would *do* ("it walks uphill"). Best after the worked example, when the right version is fresh. Set `flMistake: 0` on the next beat. |
 | **F0. Change the input, solve again** | 1–3 | `flSet: 'name'`, `flStep` 0 → n | `FORMULA.sets = { name: steps }` holds a variation: the same formula on a changed input (a missing space, a doubled η). Predict first if you can. The board re-renders with the new rows; the caption says what changed in the answer and **why**. This is the test that the learner can use the formula, not just follow it. |
 | **F. Exit: back to the mechanism** | 1 | `fl: 0` | The room closes and the stage returns, **showing the result working in the mechanism**: the worked example's output is the arrow, the step or the bar on stage. The caption ties the two together ("that output is exactly the end of the chain…"). Lint errors if there's no exit beat or the lab is still open on the last beat. |
 
@@ -62,6 +84,8 @@ The pad (`FORMULA.pad(S, svg)`, an SVG 640×360) draws the operation the current
 | **Element-wise ⊙, chain rule** | two aligned vectors, each slot multiplied; the chain as a product of local slopes along a path |
 
 Reuse the stage's own objects where you can (a small copy of the plane, the same bars). The pad belongs to the lab's identity, so it's chalk and colour on the board, not a screenshot of the stage.
+
+**Units and dimensions.** When a quantity has a unit (m/s², tokens, comparisons) or a shape (4 × 4, one number per parameter), put it in `terms[id].unit`; it shows as a small tag in the term's note. A unit check is often the fastest way to see why a formula is built the way it is ("η has no unit of its own: it turns a slope into a step").
 
 ## 4. The worked example on the board
 
@@ -87,4 +111,5 @@ Each step in `FORMULA.steps` is one row: `{ op, tex, why }`.
 - Not a slide of the formula with bullet points: every term has a picture, every step a rule.
 - Not where a formula is first *introduced* from nothing: the picture comes first, then the morph or the lab.
 - Not a derivation dump: the full derivation is in `<slug>.study.md`. The lab shows the spine and one real calculation.
+- Not the default for every equation: small ones stay inline. The lab is for the maths that the subject's understanding depends on.
 - Not compulsory: no hard central equation, no lab. Leave `FORMULA` undeclared and the engine region stays inert.

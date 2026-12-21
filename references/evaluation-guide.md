@@ -25,6 +25,7 @@ From the project root (`S=.claude/skills/ml-explainer/scripts`, `E=.claude/skill
 
 ```bash
 node $S/lint.mjs ml-viz/<slug>.html                  # technical: structure, layout, roles
+node $S/teach.mjs ml-viz/<slug>.html --review        # educational-auto: the teaching audit, then the questions for a reader
 node $S/frame.mjs <shots>                            # technical: the frame against the quality bar
 node $S/companion.mjs ml-viz/<slug>                  # educational-auto: lab, numbers, study, anki, roles
 node $E/autograde.mjs ml-viz/<slug>.html <eval>      # both, per eval, with a summary per layer
@@ -54,6 +55,7 @@ node $E/autograde.mjs .claude/skills/ml-explainer/assets/player-template.html gr
 | `anki` | edu-auto | imports into Anki as-is | whether the cards are worth reviewing |
 | `transfer` | edu-auto | a transfer or limit exists somewhere | whether it changes something essential |
 | `roles`, `bridge` | edu-auto | learning moves are tagged and within budget | whether a tagged beat actually does that job |
+| `teach` | edu-auto | the `TEACH` map exists; problem before formula; every stage carried or skipped with a reason; evidence for each level; 3–6 checkpoints in ≥ 3 kinds, spread out, every option with a why; analogy with its limit; formula with a variation and a common mistake; simplifications and connections declared | whether the explanation is clear, the examples well chosen, the narration natural |
 
 Every "can't verify" column is a rubric dimension in § 3. Automatic checks are cheap and catch drift; the rubric catches whether it teaches.
 
@@ -72,6 +74,19 @@ Score each dimension 0, 1 or 2 by reading the player (captions, screenshots, pla
 | **accuracy**: scientific accuracy | a false generalisation or a fabricated source | correct, but simplifications or assumptions unlabelled | projections, simplifications and analogies labelled; assumptions and limits right; sources real |
 | **relevance**: practical relevance | none, or a list of buzzwords | named connections without the why | 1–3 connections that explain why the topic matters in real systems |
 | **retention**: support for remembering | no companion, or recognition-only questions | recall present but shallow, or cards trivial or too many | retrieval and reconstruction questions across ≥ 4 kinds; 6–15 conceptual, self-contained cards; a mental model worth memorising |
+
+**The teaching checklist (pass/fail, every item).** Educational effectiveness is the first quality criterion: an explainer that looks impressive and fails this list isn't done. `teach.mjs` checks the items marked ⚙; `teach.mjs --review` prints the rest with the captions they concern. Answer each in writing, yes with the beat that shows it, or no with the fix.
+
+| Area | Items |
+|---|---|
+| **Conceptual** | ⚙ the problem is introduced before the solution · the concept is explained intuitively before it is defined · technical definitions are accurate · ⚙ why, what and how are all covered · prerequisites are explained where needed |
+| **Examples** | ⚙ there is a concrete worked example · it is solved step by step · intermediate results stay visible · examples get more complex one change at a time · ⚙ a counterexample or edge case where useful |
+| **Mathematics** | formulas are decomposed symbol by symbol · ⚙ each variable says what it is and why it's there · numerical calculations are shown · the calculation and the picture move together · the result is interpreted · ⚙ a variation and a common mistake |
+| **Animation** | each animation communicates something · it shows the real underlying mechanism · it shows the intermediate transformations · it is synchronised with the narration · no unnecessary movement |
+| **Teaching** | the narration sounds like a teacher · the pacing fits · hard parts get a second explanation · ⚙ misconceptions are addressed · ⚙ connections to other concepts are made · ⚙ the learner is asked to think (checkpoints, varied) · the learner ends with an accurate mental model |
+| **Practical** | ⚙ a real application is shown · ⚙ limitations are discussed · ⚙ simplified examples are labelled as such · the learner can apply it (the tweak, the lab) |
+
+If the result still leans on a definition, a static diagram, an analogy without its limit or a formula that was displayed but not explained, improve it before delivery.
 
 **Understanding checks (pass/fail, after the rubric).** From `instructional-design.md`: the teaching map's objectives each have a beat or a companion exercise that tests them; every algorithmic choice shows candidates, criterion, selection and stop; every predict option has a why; the code panel is labelled and synced on the worked example; the ending has a transfer example and a check; the two-reader self-review is written down with no open "no". A fail here is fixed before delivery even with a high rubric total.
 

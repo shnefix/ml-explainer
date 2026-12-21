@@ -46,9 +46,27 @@ svg .mono{font-family:"JetBrains Mono",monospace}
 #title h1{font-size:clamp(30px,5vw,54px);margin:0;font-weight:700;letter-spacing:-.02em}
 #title p{color:var(--dim);font-size:clamp(15px,2vw,19px);margin:10px 0 0}
 
+/* concept map (TEACH.connects, state mapOp) */
+#cmap{left:50%;top:42%;transform:translate(-50%,-50%);max-width:min(880px,calc(100vw - 32px));width:max-content;padding:18px 22px}
+#cmap .cgrid{display:flex;align-items:center;gap:14px}
+#cmap .ccol{display:flex;flex-direction:column;gap:8px;min-width:0}
+#cmap .cl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+#cmap .cn{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:8px;padding:7px 11px;font-size:15px;min-width:150px;max-width:240px}
+#cmap .cn small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px;line-height:1.35}
+#cmap .ccenter{border-color:var(--grad);color:var(--grad);font-weight:700;font-size:18px;padding:12px 16px;box-shadow:0 0 24px rgba(244,211,69,.18)}
+#cmap .carrow{color:var(--dim);font-size:22px}
+@media (max-width:760px){ #cmap{top:40%;width:calc(100vw - 32px);padding:12px 14px} #cmap .cgrid{flex-direction:column;gap:6px;align-items:stretch}
+  #cmap .carrow{transform:rotate(90deg);text-align:center;line-height:1} #cmap .cn{max-width:none;font-size:13.5px;padding:5px 9px} #cmap .cn small{font-size:11.5px} }
+
 /* predict + tweak */
 #predict{width:100%;max-width:min(540px,calc(100vw - 32px))}
 #predict .q{font-weight:600;margin-bottom:10px}
+#predict .kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--grad);font-weight:600;margin-bottom:6px}
+#predict .num{display:flex;gap:8px;align-items:center}
+#pnum{width:120px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit;font:600 16px "JetBrains Mono",monospace}
+#ptxt{width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit;font:inherit;resize:vertical}
+#pnum:focus,#ptxt:focus{outline:none;border-color:var(--grad)}
+#predict .pts{margin:6px 0 0;padding-left:20px} #predict .pts li{margin:4px 0}
 .opts{display:flex;flex-direction:column;gap:8px}
 button{font:inherit;color:inherit}
 .opt{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:9px 12px;text-align:left;cursor:pointer}
@@ -119,7 +137,7 @@ body.nobar #barshow{display:flex}
 @media (min-width:900px){ #code{width:min(460px,calc(40vw - 32px))}
   body.codeopen #stage{width:calc(100% - min(492px,40vw)) !important}
   body.codeopen #caption{left:calc((100% - min(492px,40vw)) / 2);width:min(880px,calc(100% - min(492px,40vw) - 32px))}
-  body.codeopen .card:not(#predict){max-width:min(420px,calc(100vw - min(492px,40vw) - 32px))} }
+  body.codeopen .card:not(#predict):not(#cmap){max-width:min(420px,calc(100vw - min(492px,40vw) - 32px))} }
 #code h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 #code p{color:var(--dim);font-size:13px;margin:0 0 10px}
 #code pre{margin:0;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre;color:#d7dae0}
@@ -173,9 +191,19 @@ body.nobar #barshow{display:flex}
 #mlabnote b{color:var(--tc);margin-right:8px}
 #mlabnote b .katex-display,#mlabnote b .katex-inline{display:inline;margin:0}
 #mlabnote i{display:block;font-style:normal;color:#a7adbd;font-size:13px;margin-top:2px}
+#mlabnote u{text-decoration:none;font:500 12px "JetBrains Mono",monospace;color:#a7adbd;border:1px solid rgba(241,237,228,.2);border-radius:4px;padding:0 5px;margin-left:4px}
+#mlabnote em{font-style:normal;color:var(--step)}
+#mlabwrong{position:absolute;left:50%;top:calc(15% + clamp(90px,11vw,165px));transform:translateX(-50%);width:min(720px,calc(100vw - 32px));box-sizing:border-box;
+  border:1px solid rgba(252,98,85,.55);background:rgba(30,14,14,.92);border-radius:10px;padding:10px 16px;z-index:2}
+#mlabwrong h4{margin:0 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--loss);font-weight:700}
+#mlabwrong .katex-display{margin:2px 0;text-align:left} #mlabwrong .katex-display>.katex{text-align:left}
+#mlabwrong .bad{color:var(--loss);position:relative;display:inline-block;font-size:clamp(15px,1.7vw,22px)}
+#mlabwrong .bad::after{content:"";position:absolute;left:-4px;right:-4px;top:52%;border-top:2px solid var(--loss);transform:rotate(-2deg)}
+#mlabwrong p{margin:4px 0;font-size:14px;color:var(--chalk)}
+#mlabwrong .good{color:#83C167;font-size:clamp(15px,1.7vw,22px)}
 #mlabbody{position:absolute;left:4%;right:4%;top:max(40%,calc(15% + clamp(90px,11vw,165px) + 100px));bottom:170px;display:flex;gap:3%;opacity:var(--in)}
 #mlabpad{flex:1 1 58%;min-width:0;height:100%}
-#mlabpad text{fill:var(--chalk);font-size:15px}
+#mlabpad text:not([fill]){fill:var(--chalk)} #mlabpad text:not([font-size]){font-size:15px}
 #mlabboard{flex:1 1 40%;min-width:0;overflow:hidden}
 #mlabboard h4{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a7adbd;font-weight:600}
 #mlabboard.empty h4{opacity:0}
@@ -192,7 +220,7 @@ body.nobar #barshow{display:flex}
 #mlabsteps li.cur .fres{color:var(--step);text-shadow:0 0 12px rgba(255,159,67,.55)}
 @media (max-width:760px){
   #mlabeq{top:9%;font-size:clamp(17px,5.4vw,26px)} #mlabnote{top:calc(9% + 84px);flex-direction:column;align-items:stretch;width:calc(100vw - 32px)}
-  #mlabnote>div{max-width:none;font-size:13px;padding:5px 10px}
+  #mlabnote>div{max-width:none;font-size:13px;padding:5px 10px} #mlabwrong{top:calc(9% + 84px)}
   #mlabbody{flex-direction:column;top:max(33%,calc(9% + 84px + 130px));bottom:200px;gap:8px} #mlabpad{flex:0 0 38%} #mlabboard{flex:1 1 auto}
   #mlabsteps li .ex{font-size:13px;overflow-x:auto} #mlabpad text{font-size:20px}
 }
@@ -284,12 +312,14 @@ b.cw,b.cb,b.cl,b.cg,b.cs{font-weight:600}
     <header><span class="badge">Math Formula</span><span id="mlabsub"></span></header>
     <div id="mlabeq"></div>
     <div id="mlabnote" class="hidden" style="opacity:0"></div>
+    <div id="mlabwrong" class="hidden" style="opacity:0"></div>
     <div id="mlabbody"><svg id="mlabpad" viewBox="0 0 640 360" aria-label="Intuition pad"></svg><div id="mlabboard" class="empty"><h4>Worked example</h4><ol id="mlabsteps"></ol></div></div>
   </section>
 <!-- @end:formula-html -->
 <!-- @engine:chrome -->
   <!-- ml-explainer engine HTML: caption, code panel, control bar. Edit here, then run scripts/sync-engine.mjs. -->
   <div id="predict" class="card"></div>
+  <div id="cmap" class="card" aria-label="Concept map" style="opacity:0"></div>
   <aside id="code" aria-label="Code for this scene"><h4>The code for this scene</h4><p id="codenote"></p><pre id="codepre"></pre><div id="codevars" aria-label="Variables at this step"></div></aside>
   <div id="caption" aria-live="polite"><div id="chapname"></div><div id="captext"></div></div>
   <a id="nextep" class="btn primary" href="#">Next episode ▸</a>
@@ -337,6 +367,7 @@ const CONFIG = {
   diverge: { w0: -1, b0: 4.5, lr: 1.2,  n: 6,  cap: 40 },
   small:   { w0: -1, b0: 4.5, lr: 0.02, n: 30, cap: 60 },
   user:    { w0: -1, b0: 4.5, lr: 0.6,  n: 30, cap: 60 },
+  alt:     { w0: 4,  b0: 0,   lr: 0.3,  n: 14, cap: 60 },   // the transfer: a new start on the same bowl
 };
 function runGD(c) {
   const pts = []; let w = c.w0, b = c.b0;
@@ -354,6 +385,12 @@ for (const k in CONFIG) PATHS[k] = runGD(CONFIG[k]);
 const P0 = PATHS.main[0];                      // the starting point every scripted beat reasons about
 const fmt = (v, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
 const fmtS = (v, d = 2) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d);
+const tx = (v, d = 2) => (v < 0 ? '-' : '') + Math.abs(v).toFixed(d);     // the same, with an ASCII minus, for KaTeX
+
+// the Math Formula visit works the first update by hand, then a variation and a sign error: all from the same run
+const ETA = CONFIG.main.lr, P1 = PATHS.main[1], P2 = PATHS.main[2];
+const U = { dw: ETA * P0.gw, db: ETA * P0.gb, wW: P0.w + ETA * P0.gw, bW: P0.b + ETA * P0.gb };
+U.LW = loss(U.wW, U.bW);
 
 /* World mapping: w → x, b → −z (so b grows "away" from the default camera), loss → height. */
 const H_SCALE = 0.22;
@@ -388,7 +425,8 @@ const CHAPTERS = ['The question', 'Try everything', 'The landscape', 'The rule',
 const W = '<b class="cw">w</b>', B = '<b class="cb">b</b>', Lc = '<b class="cl">L</b>';
 const pm = PATHS.main, pd = PATHS.diverge, ps = PATHS.small;
 
-// role (optional): the learning move a beat makes: 'bridge' | 'derive' | 'transfer' | 'limit' (references/learning-method.md § 3)
+// role (optional): the learning move a beat makes: 'bridge' | 'derive' | 'analogy' | 'misconception' | 'apply' | 'transfer' |
+// 'limit' | 'connect' | 'check' (references/learning-method.md § 3). Checkpoints: predict.kind (references/engine.md § 6).
 const BEATS = [
   { ch: 0, dur: 4.5, T: 1, set: { titleOp: 1, cam: V.start }, cap: '' },
   { ch: 0, dur: 9, T: 1.5, set: { titleOp: 0, insetOp: 1, insetHero: 1 }, code: 'data',
@@ -419,33 +457,87 @@ const BEATS = [
     cap: () => `Put the two slopes head to tail and you get one arrow, the <b class="cg">gradient ∇L = (${fmt(P0.gw)}, ${fmt(P0.gb)})</b>, drawn here at 0.3× length. Of all directions on the floor, it points the steepest way uphill.` },
   { ch: 2, dur: 6, set: {}, cap: `So which way should we step?`,
     predict: { q: 'Which direction lowers the loss fastest?',
-      options: ['Along the yellow arrow, ∇L', 'Opposite the yellow arrow, −∇L', 'Sideways, along the pink contour line'], correct: 1,
+      options: ['Along the yellow arrow, ∇L', 'Opposite the yellow arrow, −∇L', 'Sideways, along the pink contour line'], correct: 1, retry: true,
+      whys: ['∇L is the steepest way up: following it makes the loss grow as fast as possible.',
+             'Right: −∇L is the steepest way down, so the loss falls fastest.',
+             'Along a contour the loss stays exactly the same: it is the one direction that changes nothing.'],
       explain: 'Opposite. ∇L points steepest uphill, so −∇L points steepest downhill. Moving along a contour keeps the loss exactly the same.' } },
   { ch: 2, dur: 14, T: 2, set: { negOp: 1 }, code: 'step',
     cap: () => `Step against the gradient, scaled by a small number <b class="cs">η</b> called the learning rate. The <b class="cs">orange arrow</b> is the yellow one flipped: exactly −η∇L with η = ${CONFIG.main.lr}. That's the step we're about to take.` },
   { ch: 2, dur: 9, T: 2.5, set: { pathOp: 1, pathN: 1, compOp: 0, gradOp: 0, negOp: 0, surfOp: 1, floorOp: 1, cam: V.descent },
     cap: () => `One step. The loss drops from ${fmt(pm[0].L)} to ${fmt(pm[1].L)}. Look at the line in the corner: it already fits better.` },
-  { ch: 2, dur: 12, T: 8, set: { pathN: 12 }, code: 'loop',
-    cap: `Then repeat: read the slope, take a step, read the slope, take a step. Each step uses only the slope where the ball is standing right now.` },
-  { ch: 2, dur: 13, T: 3, set: { cam: V.nearMin, lossChartOp: 1 },
-    cap: () => `The steps shrink on their own. Near the bottom the bowl flattens, so ∇L shrinks and so does the step η∇L. Nothing told it to slow down. The loss settles at ${fmt(pm[pm.length-1].L)}, the lowest possible.` },
+  { ch: 2, dur: 13, T: 8, set: { pathN: 12 }, code: 'loop', role: 'analogy',
+    cap: `Then repeat. Picture a ball on this surface in thick fog: its height is the loss, its position is (${W}, ${B}), and all it can feel is the slope under it. Read the slope, step, repeat.` },
+  { ch: 2, T: 2.5, set: { cam: V.bowl },
+    cap: `Where that picture breaks: a real ball builds up speed and rolls past the bottom. This rule has no memory: each step uses only the slope where it stands right now.`,
+    predict: { kind: 'concept', q: () => `η stays at ${ETA} the whole way down. Near the bottom, the steps…`,
+      options: ['stay the same length: η is fixed', 'shrink by themselves', 'grow, because the ball has picked up speed'], correct: 1, retry: true,
+      whys: ['That reads η as the step size. The step is η × ∇L, and ∇L is not fixed.',
+             'Right: the step is η × ∇L, and the slope flattens near the bottom, so the step shrinks with it.',
+             'That is the ball analogy leaking in: the rule has no speed and no memory, only the slope where it stands.'],
+      explain: 'They shrink: the step is η × slope, and the slope flattens near the bottom.' } },
+  { ch: 2, T: 3, set: { cam: V.nearMin, lossChartOp: 1 }, role: 'misconception',
+    cap: () => `You might think η is the step size. It isn't: the step is η × ∇L. Near the bottom ∇L shrinks, so the steps shrink at the same η. The loss settles at ${fmt(pm[pm.length-1].L)}, the lowest possible.` },
 
   { ch: 3, dur: 7, T: 3, set: { pathN: 0, pathOp: 0.2, compOp: 1, negOp: 1, lossChartOp: 0, surfOp: 0.3, floorOp: 0.35, cam: V.grad },
     cap: `Rewind to the very first step. Two slopes, one step size…` },
   { ch: 3, dur: 9, T: 3, set: { eqOp: 1, morph: 1 }, code: 'step',
     cap: `…and they slide straight into the update rule. That's all gradient descent is.` },
-  { ch: 3, dur: 13, T: 4, set: { compOp: 0, negOp: 0, pathOp: 1, pathN: 12, surfOp: 1, floorOp: 1, cam: V.descent },
-    cap: () => `Each colour means the same thing in the formula and on screen: the <b class="cw">blue slope</b>, the <b class="cb">green slope</b>, the <b class="cs">orange step size</b>. Run the rule ${CONFIG.main.n} times and you trace the same path again.` },
+  // ---- Math Formula: the update rule taken apart, worked with real numbers, varied, and broken (math-formula-lab.md § 0)
+  { ch: 3, T: 2.5, set: { fl: 1, flFocus: '', flStep: 0, flPad: 0, eqOp: 0 }, code: 'step',
+    cap: `Let's take the rule apart. It answers one question: given where we stand and the slope there, where do we go next?` },
+  { ch: 3, set: { flFocus: 'th', flPad: 1 },
+    cap: () => `θ (theta) is everything the model is allowed to change: here just the pair (${W}, ${B}), in a real network millions of numbers. On the right, the ${W}-slice from before, and where we stand.` },
+  { ch: 3, set: { flFocus: 'g' },
+    cap: () => `<b class="cg">∇L(θ)</b> is the slope at that spot, one per parameter. For ${W} it's ${fmt(P0.gw)}: the tangent tilts down to the right, so the uphill arrow points left.` },
+  { ch: 3, set: { flFocus: 'eta' },
+    cap: `<b class="cs">η</b>, the learning rate, is a number we choose, not one the model learns. It turns a slope into a step: how far to trust the local slope before looking again.` },
+  { ch: 3, set: { flFocus: 'mi,g' },
+    cap: `The minus sign is the whole idea. The gradient points uphill, we want to go down, so we subtract it. η × ∇L with a minus: a step downhill, sized by how steep it is.` },
+  { ch: 3, T: 2, set: { flFocus: '', flStep: 1 }, lines: 3, vars: () => ({ w: fmt(P0.w, 1), dw: fmt(P0.gw), lr: ETA }),
+    cap: () => `Now with real numbers, for ${W}. Put in where we stand, ${W} = ${fmt(P0.w, 0)}, its slope ${fmt(P0.gw)}, and η = ${ETA}.` },
+  { ch: 3, T: 2, set: { flStep: 2 }, lines: 3,
+    cap: () => `Multiply first: η × slope = ${fmt(U.dw)}. That's the size of the step, before the minus decides its direction.` },
+  { ch: 3, T: 2.5, set: { flStep: 3 }, lines: 3, vars: () => ({ w: fmt(P1.w) }),
+    cap: () => `Subtracting a negative adds: ${W} goes from ${fmt(P0.w, 0)} to ${fmt(P1.w)}. The slope was negative, so downhill lies to the right, and that's where the point moves.` },
+  { ch: 3, set: {}, lines: 4, cap: `Your turn: the same rule for ${B}.`,
+    predict: { kind: 'numeric', q: () => `b = ${fmt(P0.b, 1)}, ∂L/∂b = ${fmt(P0.gb)}, η = ${ETA}. What is the new b?`,
+      answer: () => +P1.b.toFixed(2), tol: 0.011, hint: 'new b = old b − η × slope. This slope is positive.',
+      explain: () => `${fmt(P0.b, 1)} − ${ETA} × ${fmt(P0.gb)} = ${fmt(P0.b, 1)} − ${fmt(U.db)} = ${fmt(P1.b)}. A positive slope means uphill lies to the right, so b goes down.` } },
+  { ch: 3, T: 2, set: { flStep: 4 }, lines: 4, vars: () => ({ b: fmt(P0.b, 1), db: fmt(P0.gb), lr: ETA }),
+    cap: () => `${B} has its own slope, so it gets its own step: η × ${fmt(P0.gb)} = ${fmt(U.db)}.` },
+  { ch: 3, T: 2.5, set: { flStep: 5 }, lines: 4, vars: () => ({ b: fmt(P1.b) }),
+    cap: () => `So ${B} drops from ${fmt(P0.b, 1)} to ${fmt(P1.b)}. The new pair has loss ${fmt(P1.L)}, down from ${fmt(P0.L)}. That is all one step of gradient descent is.` },
+  { ch: 3, set: {}, cap: `One sign, a lot of consequences.`,
+    predict: { kind: 'error', q: 'A classmate’s training loop says w = w + lr * dw. What goes wrong?',
+      options: ['Nothing: the sign only changes the shape of the path, not where it ends', 'It climbs: every step goes uphill and the loss grows', 'It still converges, just more slowly'], correct: 1, retry: true,
+      whys: ['The direction is everything: +∇L points uphill at every point, so the path never heads down.',
+             'Right: +∇L is the steepest way up, so every step raises the loss as fast as possible.',
+             'It doesn’t converge at all: going uphill on a bowl only takes you further from the bottom.'],
+      explain: () => `Adding the gradient moves along +∇L, the steepest way up. From our start the loss would jump from ${fmt(P0.L)} to ${fmt(U.LW)} in one step.` } },
+  { ch: 3, T: 2, set: { flMistake: 1 }, role: 'misconception',
+    cap: () => `Here it is: the plus sends ${W} to ${fmt(U.wW)} and ${B} to ${fmt(U.bW, 1)}, and the loss jumps to ${fmt(U.LW)}. A sign error in an update looks exactly like this: the loss rises from the very first step.` },
+  { ch: 3, set: { flMistake: 0, flStep: 0 },
+    cap: () => `Now change one thing and solve again, from the point we just reached. There the slope for ${W} is gentler: ${fmt(P1.gw)} instead of ${fmt(P0.gw)}. Same η.` },
+  { ch: 3, T: 2, set: { flSet: 'second', flStep: 1 }, lines: 3,
+    cap: () => `Shorter: η × ${fmt(P1.gw)} = ${fmt(ETA * P1.gw)}, so ${W} moves only from ${fmt(P1.w)} to ${fmt(P2.w)}. Same rule; the gentler slope makes the smaller step.` },
+  { ch: 3, T: 2.5, set: { flStep: 2 }, lines: 4,
+    cap: () => `${B} too: ${fmt(P1.b)} → ${fmt(P2.b)}. Each step is proportional to the slope where you stand, which is exactly why the steps shrink as the bowl flattens.` },
+  { ch: 3, dur: 13, T: 4, set: { fl: 0, flPad: 0, flSet: '', compOp: 0, negOp: 0, pathOp: 1, pathN: 12, surfOp: 1, floorOp: 1, cam: V.descent },
+    cap: () => `Back on the surface: those two calculations are the first two steps of this path. Run the rule ${CONFIG.main.n} times and you trace all of it; the colours are the formula's colours.` },
 
-  { ch: 4, dur: 7, T: 2.5, set: { eqOp: 0, pathKey: 'big', pathN: 0, cam: V.top, contOp: 1 },
-    cap: `Seen from above, the pink contour lines map out the bowl. Now change only the learning rate.`,
+  { ch: 4, T: 2.5, set: { eqOp: 0, pathKey: 'big', pathN: 0, cam: V.top, contOp: 1 },
+    cap: `We know what one step does. The open question is how big a step should be. Seen from above, the pink contours map out the bowl; now change only the learning rate.`,
     predict: { q: `We used η = ${CONFIG.main.lr}. What happens with η = ${CONFIG.big.lr}, ${Math.round(CONFIG.big.lr / CONFIG.main.lr)} times bigger?`,
-      options: [`It reaches the bottom ${Math.round(CONFIG.big.lr / CONFIG.main.lr)}× faster`, 'It overshoots and bounces across the valley', 'It stops moving'], correct: 1,
+      options: [`It reaches the bottom ${Math.round(CONFIG.big.lr / CONFIG.main.lr)}× faster`, 'It overshoots and bounces across the valley', 'It stops moving'], correct: 1, retry: true,
+      whys: [() => `A bigger step isn't a better step: above η = ${fmt(1 / LAM_B, 1)} each step jumps over the bottom along b.`,
+             'Right: each step overshoots the bottom along b, lands on the far side and comes back.',
+             'It moves more, not less: the step is η × ∇L, so a bigger η makes every step bigger.'],
       explain: 'It overshoots. Watch the path zig-zag.' } },
   { ch: 4, dur: 12, T: 7, set: { pathN: 20, lossChartOp: 1 }, code: 'lr', role: 'limit',
     cap: `It overshoots. Each step jumps past the bottom, mostly along ${B} where the bowl is steepest, and lands on the other side. It still gets there, with a lot of wasted motion.` },
   { ch: 4, dur: 14, T: 4, set: { pathKey: 'diverge', pathN: pd.length - 1, cam: V.diverge }, role: 'limit',
-    cap: () => `At η = ${CONFIG.diverge.lr}, every bounce lands higher than the last: the loss goes ${pd.map(p => fmt(p.L, 1)).join(' → ')}. The ball gets flung out of the bowl. In a real training run, this is the loss going to NaN.` },
+    cap: () => `At η = ${CONFIG.diverge.lr}, every bounce lands higher than the last: the loss climbs from ${fmt(pd[0].L, 1)} to ${fmt(pd[pd.length - 1].L, 1)} in ${pd.length - 1} steps. In a real training run, this is the loss going to NaN.` },
   { ch: 4, dur: 11, T: 5, set: { pathKey: 'small', pathN: ps.length - 1, cam: V.top }, role: 'limit',
     cap: () => `Too small (η = ${CONFIG.small.lr}) is safe but slow. After ${ps.length - 1} steps the loss is still ${fmt(ps[ps.length-1].L)}; the best possible is ${fmt(L_MIN)}.` },
   { ch: 4, dur: 17, T: 1.5, set: { curvOp: 1, pathOp: 0.35 }, role: 'derive',
@@ -455,15 +547,30 @@ const BEATS = [
 
   { ch: 5, dur: 13, T: 4, set: { cam: V.far, surfOp: 0.15, contOp: 0, floorOp: 0.3, pathKey: 'main', pathN: 12, ballOp: 0.7, lossChartOp: 1 },
     cap: `A real network has millions of parameters, so its landscape has millions of dimensions and nobody can draw it. The rule doesn't change: one slope per parameter, one step for each.` },
-  { ch: 5, dur: 13, T: 2, set: { lossHero: 1, insetOp: 0.25 },
-    cap: `In practice you never see the bowl. You only see this curve: the loss after each step. Every training run you'll ever watch is a ball rolling down a surface you can't see.` },
-  { ch: 5, dur: 14, T: 1.5, set: { lossHero: 0, lossChartOp: 0, insetOp: 0, recapOp: 1, floorOp: 0, surfOp: 0, ballOp: 0, pathOp: 0 }, cap: `That's gradient descent.` },
+  { ch: 5, T: 2, set: { surfOp: 0.35, cam: V.bowl }, code: 'torch', codeOpen: true, lines: [6, 8], role: 'apply',
+    cap: () => `This is what optimizer.step() does. loss.backward() fills in the two slopes; opt.step() applies exactly this rule. Same start, same numbers: the loss goes ${fmt(P0.L)} → ${fmt(P1.L)}.` },
+  { ch: 5, dur: 13, T: 2, set: { lossHero: 1, insetOp: 0.25 }, codeOpen: false,
+    cap: `In practice you never see the bowl. You only see this curve: the loss after each step. Every training run you'll ever watch is that ball rolling down a surface you can't see.` },
+  { ch: 5, T: 6, set: { lossHero: 0, lossChartOp: 0, insetOp: 0, pathKey: 'alt', pathN: PATHS.alt.length - 1, surfOp: 1, floorOp: 1, cam: V.descent }, role: 'transfer',
+    cap: () => `A new start, (${fmt(CONFIG.alt.w0, 0)}, ${fmt(CONFIG.alt.b0, 0)}), same rule. It ends at the same bottom because this bowl has one minimum. With two valleys, the start would decide which one you reach: the rule only sees the local slope.` },
+  { ch: 5, T: 1.5, set: { mapOp: 1, surfOp: 0.12, floorOp: 0.15, pathOp: 0.25, ballOp: 0.3 }, codeOpen: false, role: 'connect',
+    cap: `Where it sits: it needs a loss and its slopes. For a network those slopes come from backpropagation, and SGD, momentum and Adam are this same rule with noise and memory added.` },
+  { ch: 5, set: { mapOp: 0, surfOp: 0.5, floorOp: 0.6, pathOp: 0, ballOp: 1, cam: V.bowl }, role: 'check', cap: `Before the recap, say it yourself.`,
+    predict: { kind: 'explain', q: 'Explain to a friend why a learning rate that is too large makes the loss go up instead of down.',
+      points: ['each step is η × slope, so a large η jumps past the bottom',
+               'it lands on the far side, higher up, where the slope is steeper',
+               () => `so the next step is even bigger: the bounces grow (on this bowl, once η > 2 / ${fmt(LAM_B, 0)} = ${fmt(2 / LAM_B, 1)})`] } },
+  { ch: 5, T: 4, set: { pathKey: 'diverge', pathN: pd.length - 1, pathOp: 1, surfOp: 1, floorOp: 1, cam: V.diverge },
+    cap: `That's the loop you just described: each overshoot lands higher on the far side, where it's steeper, so the next step is longer still. It feeds itself. That is divergence.` },
+  { ch: 5, dur: 14, T: 1.5, set: { recapOp: 1, floorOp: 0, surfOp: 0, ballOp: 0, pathOp: 0 }, cap: `That's gradient descent.` },
 ];
 
 const DEFAULTS = {
   cam: V.start, titleOp: 0, insetOp: 0, insetHero: 0, residOp: 0, floorOp: 0, dotsOp: 0, rise: 0, surfOp: 0, minOp: 0,
   ballOp: 0, ballLabOp: 0, sliceWOp: 0, sliceBOp: 0, arithOp: 0, compOp: 0, gradOp: 0, negOp: 0, contOp: 0,
   pathOp: 0, pathN: 0, pathKey: 'main', eqOp: 0, morph: 0, naiveOp: 0, lossChartOp: 0, lossHero: 0, recapOp: 0, curvOp: 0,
+  fl: 0, flFocus: '', flStep: 0, flPad: 0, flSet: '', flMistake: 0,   // the Math Formula lab
+  mapOp: 0,                                                           // the concept map (TEACH.connects)
 };
 
 /* Code shown in the side panel (Python/NumPy). It computes exactly what's on screen. */
@@ -503,6 +610,14 @@ for step in range(12):
     b -= lr * db
     print(step, loss(w, b))
 # 3.00, 1.20, 0.72, 0.57, ... -> 0.50`],
+  torch: ['The same step in PyTorch', `import torch
+X, Y = torch.tensor([-1., 0., 1.]), torch.tensor([0., 3., 3.])
+w = torch.tensor(-1.0, requires_grad=True)
+b = torch.tensor(4.5, requires_grad=True)
+opt = torch.optim.SGD([w, b], lr=0.3)
+loss = torch.mean((w * X + b - Y) ** 2)   # 10.92
+loss.backward()     # w.grad = -3.33, b.grad = 5.00
+opt.step()          # w: -1 -> 0.0, b: 4.5 -> 3.0`, { kind: 'library', note: 'plain SGD (no momentum) is exactly w -= lr * w.grad' }],
   lr: ['Same loop, different learning rates', `for lr in [0.02, 0.3, 0.9, 1.2]:
     w, b = -1.0, 4.5
     for _ in range(20):
@@ -510,6 +625,120 @@ for step in range(12):
         w, b = w - lr*dw, b - lr*db
     print(lr, loss(w, b))
 # 0.02 slow · 0.3 fast · 0.9 bouncy · 1.2 explodes`],
+};
+
+/* The teaching map (references/instructional-design.md § 1). The player ignores it; scripts/teach.mjs audits it,
+   and the engine draws the concept map (state mapOp) from TEACH.connects. */
+const TEACH = {
+  name: 'Gradient descent',
+  subject: 'ml',
+  objectives: [
+    'compute one gradient-descent update by hand from the parameters, the gradient and η',
+    'explain why the step goes against the gradient, and predict what a sign error does',
+    'predict from the curvature whether a learning rate converges, bounces or diverges',
+    'read a loss curve and say which of those regimes a training run is in',
+  ],
+  why: 'A model with bad parameters needs a way to improve them, and trying every combination is hopeless beyond two or three parameters.',
+  what: 'A rule that repeatedly moves all the parameters a small step against the gradient of the loss: θ ← θ − η∇L(θ).',
+  how: 'At the current point compute one slope per parameter, multiply by the learning rate, subtract, and repeat until the slopes are flat.',
+  stages: ['hook', 'problem', ['intuition', 'build', 'example'], 'formal', ['mechanism', 'limits'], ['apply', 'consolidate']],
+  skip: {},
+  examples: {
+    worked: 'fit ŷ = w·x + b to three points from (w, b) = (−1, 4.5) with η = 0.3, every step on the surface and the first two by hand',
+    contrast: 'η = 0.9 bounces, η = 1.2 diverges, η = 0.02 crawls',
+    edge: 'the sign error w ← w + η∇L climbs from the first step',
+    transfer: 'a new start, (4, 0), on the same bowl',
+  },
+  misconceptions: [
+    { belief: 'the gradient points downhill', fix: 'the first checkpoint, then the orange arrow drawn as the yellow one flipped' },
+    { belief: 'η is the step size', fix: 'the steps shrinking at a fixed η near the bottom, and the re-solve at the second point' },
+    { belief: 'a bigger learning rate is always faster', fix: 'the η = 0.9 and η = 1.2 runs, explained by the curvature' },
+    { belief: 'the sign of the update is a detail', fix: 'the find-the-mistake checkpoint and the struck-through line with its loss' },
+    { belief: 'the model can see the loss surface', fix: 'the beat where the surface fades and only the local slope is left' },
+  ],
+  analogy: { is: 'a ball on the loss surface in thick fog',
+             maps: 'height = loss, position = (w, b), the slope it can feel = the gradient',
+             breaks: 'a real ball has momentum and rolls past the bottom; the rule has no memory and uses only the local slope (momentum optimisers add that memory)' },
+  simplified: ['2 parameters instead of millions', 'the full-batch gradient on 3 points, so no minibatch noise (that is SGD)', 'a convex bowl with one minimum; real networks are not convex'],
+  connects: {
+    needs: [{ name: 'Loss function', why: 'the height we are minimising' }, { name: 'Slope / partial derivative', why: 'which way is downhill, per parameter' }],
+    next: [{ name: 'Backpropagation', why: 'computes ∇L for every weight of a network' }, { name: 'SGD, momentum, Adam', why: 'the same rule with noise and memory' }, { name: 'Learning-rate schedules', why: 'changing η during training' }],
+  },
+};
+
+/* The Math Formula lab (references/math-formula-lab.md): the update rule, taken apart and worked on the running example. */
+const FORMULA = {
+  sub: 'the gradient descent update',
+  tex: '\\term{th}{\\theta_{\\text{new}}} = \\term{th}{\\theta}\\ \\term{mi}{-}\\ \\term{eta}{\\eta}\\,\\term{g}{\\nabla L(\\theta)}',
+  terms: {
+    th:  { color: '#ffffff', name: '\\theta', what: 'the parameters: everything the model can change. Here θ = (w, b).', unit: 'one number per parameter',
+           why: 'the rule updates all of them at once, each with its own slope', effect: 'a different θ is a different line, with a different loss' },
+    g:   { color: '#F4D345', name: '\\nabla L(\\theta)', what: 'the gradient: one slope per parameter, measured at θ.', unit: 'same shape as θ',
+           why: 'it is the only information the rule has: the local slope, nothing global', effect: 'a steeper spot gives a bigger gradient, so a bigger step' },
+    eta: { color: '#FF9F43', name: '\\eta', what: 'the learning rate: a number we choose before training.', unit: 'a single scalar',
+           why: 'it turns a slope into a step length', effect: 'too small crawls, too big overshoots or diverges (η > 2 / curvature)' },
+    mi:  { color: '#c792ea', name: '-', what: 'subtract: step against the gradient.',
+           why: 'the gradient points uphill and we want to go down', effect: 'flip it to + and every step climbs' },
+  },
+  steps: [
+    { op: 'Substitute', tex: `\\term{th}{w_{\\text{new}}} = ${tx(P0.w, 0)}\\ \\term{mi}{-}\\ \\term{eta}{${ETA}}\\times\\term{g}{(${tx(P0.gw)})}`, why: 'put in where we stand (w), the slope there (∂L/∂w) and η' },
+    { op: 'Multiply first', tex: `\\ev{${ETA}\\times(${tx(P0.gw)})} = \\res{${tx(U.dw)}}`, why: 'η × slope is the step’s size and sign; multiplication comes before the subtraction' },
+    { op: 'Subtract', tex: `w_{\\text{new}} = ${tx(P0.w, 0)} - (\\ev{${tx(U.dw)}}) = \\res{${tx(P1.w)}}`, why: 'subtracting a negative adds: the slope was negative, downhill is to the right, so w increases' },
+    { op: 'Same rule for b', tex: `\\ev{${ETA}\\times ${tx(P0.gb)}} = \\res{${tx(U.db)}}`, why: 'each parameter has its own slope (∂L/∂b) and gets its own step' },
+    { op: 'Subtract', tex: `b_{\\text{new}} = ${tx(P0.b, 1)} - \\ev{${tx(U.db)}} = \\res{${tx(P1.b)}}`, why: 'a positive slope means uphill is to the right, so b decreases' },
+  ],
+  sets: {
+    second: [
+      { op: 'w, from the new point', tex: `w = ${tx(P1.w)} - ${ETA}\\times(\\ev{${tx(P1.gw)}}) = \\res{${tx(P2.w)}}`, why: `a gentler slope (${fmt(P1.gw)} instead of ${fmt(P0.gw)}) gives a shorter step at the same η` },
+      { op: 'b, from the new point', tex: `b = ${tx(P1.b)} - ${ETA}\\times\\ev{${tx(P1.gb)}} = \\res{${tx(P2.b)}}`, why: 'same rule, same η: only the slope changed' },
+    ],
+  },
+  mistakes: [
+    { tex: `w_{\\text{new}} = w \\ \\mathbf{+}\\  \\eta\\,\\nabla L = ${tx(P0.w, 0)} + (${tx(U.dw)}) = ${tx(U.wW)}`,
+      why: `Adding the gradient steps uphill. Both parameters move the wrong way, and the loss jumps from ${fmt(P0.L)} to ${fmt(U.LW)} instead of falling to ${fmt(P1.L)}.`,
+      fix: `w_{\\text{new}} = w - \\eta\\,\\nabla L = ${tx(P1.w)}` },
+  ],
+  // the pad: a slice of the loss (the same slices as the bridge beats) with the point, its tangent and the step, from the simulation
+  pad(S, svg) {
+    svg.textContent = '';
+    const st = S.flStep || 0, sti = Math.ceil(st - 0.001), foc = S.flFocus || '', set = S.flSet || '', mk = Math.round(S.flMistake || 0);
+    const C = { w: '#58C4DD', b: '#83C167', g: '#F4D345', s: '#FF9F43', bad: '#FC6255', chalk: '#f1ede4', dim: '#a7adbd' };
+    const T = (x, y, t, a = {}) => { const e = svgEl('text', { x, y, 'text-anchor': 'middle', ...a }, svg); e.textContent = t; return e; };
+    // which slice: parameter, the other one held fixed, where the point starts and where it goes
+    let par = 'w', fixed = P0.b, from = P0.w, to = null, g = P0.gw, move = 0, col = C.s;
+    if (mk) { to = U.wW; move = 1; col = C.bad; }
+    else if (set === 'second') { if (sti >= 2) { par = 'b'; fixed = P1.w; from = P1.b; to = P2.b; g = P1.gb; move = clamp(st - 1, 0, 1); }
+                                 else { fixed = P1.b; from = P1.w; to = P2.w; g = P1.gw; move = clamp(st, 0, 1); } }
+    else if (sti >= 4) { par = 'b'; fixed = P0.w; from = P0.b; to = P1.b; g = P0.gb; move = clamp(st - 4, 0, 1); }
+    else if (sti >= 1) { to = P1.w; move = clamp(st - 2, 0, 1); }
+    const f = v => par === 'w' ? loss(v, fixed) : loss(fixed, v), lo = par === 'w' ? -2.6 : -0.5, hi = par === 'w' ? 3.2 : 6.5;
+    const Lmax = 22, px = v => 60 + (v - lo) / (hi - lo) * 540, py = L => 320 - Math.min(L, Lmax) / Lmax * 270;
+    // the curve, filled underneath and coloured by its height (teal low, pink high)
+    const N = 90, xs = Array.from({ length: N + 1 }, (_, k) => lo + (hi - lo) * k / N);
+    svgEl('path', { d: `M${px(lo)},320 ` + xs.map(v => `L${px(v).toFixed(1)},${py(f(v)).toFixed(1)}`).join(' ') + ` L${px(hi)},320Z`, fill: 'rgba(92,208,179,.16)' }, svg);
+    for (let k = 0; k < N; k++) { const a = xs[k], b = xs[k + 1], q = clamp(f((a + b) / 2) / 16, 0, 1);
+      svgEl('line', { x1: px(a), y1: py(f(a)), x2: px(b), y2: py(f(b)), stroke: q < 0.5 ? '#5CD0B3' : q < 0.8 ? '#c792ea' : C.bad, 'stroke-width': 4, 'stroke-linecap': 'round' }, svg); }
+    svgEl('line', { x1: 50, y1: 320, x2: 610, y2: 320, stroke: 'rgba(241,237,228,.3)' }, svg);
+    T(330, 348, par === 'w' ? `w   (slice at b = ${fmt(fixed, 1)})` : `b   (slice at w = ${fmt(fixed, par === 'b' && fixed === P0.w ? 0 : 1)})`, { fill: par === 'w' ? C.w : C.b, 'font-size': 14 });
+    T(40, 40, 'L', { fill: C.bad, 'font-size': 16 });
+    const at = to === null ? from : from + (to - from) * ease(move), Lat = f(at);
+    // the tangent at the starting point, and the uphill / step arrows
+    const showG = foc.includes('g') || foc.includes('mi') || sti >= 1 || mk || set, showStep = foc.includes('eta') || foc.includes('mi') || sti >= 1 || mk || set;
+    if (showG) { const d = 0.9, sx = 540 / (hi - lo), sy = 270 / Lmax;
+      svgEl('line', { x1: px(from - d), y1: py(f(from)) + g * d * sy, x2: px(from + d), y2: py(f(from)) - g * d * sy, stroke: C.g, 'stroke-width': 2.5, 'stroke-dasharray': '6 5' }, svg);
+      const up = Math.sign(g), ay = py(f(from)) - 34, ux = px(from) + up * Math.min(150, 0.3 * Math.abs(g) * sx);
+      svgEl('line', { x1: px(from), y1: ay, x2: ux, y2: ay, stroke: C.g, 'stroke-width': 5, opacity: foc.includes('mi') || sti >= 1 ? 0.4 : 1 }, svg);
+      svgEl('path', { d: `M${ux},${ay} l${-up * 12},-8 l0,16z`, fill: C.g, opacity: foc.includes('mi') || sti >= 1 ? 0.4 : 1 }, svg);
+      T(ux + up * 14, ay - 12, mk ? '∇L: uphill' : `slope ${fmt(g)}: uphill`, { fill: C.g, 'font-size': 14, 'text-anchor': up > 0 ? 'start' : 'end' }); }
+    if (showStep) { const end = to !== null ? to : from - ETA * g, ay = Math.min(py(f(from)) + 30, 282);
+      svgEl('line', { x1: px(from), y1: ay, x2: px(end), y2: ay, stroke: col, 'stroke-width': 6 }, svg);
+      svgEl('path', { d: `M${px(end)},${ay} l${-Math.sign(end - from) * 13},-9 l0,18z`, fill: col }, svg);
+      T((px(from) + px(end)) / 2, Math.min(ay + 24, 308), mk ? 'w + η∇L: the wrong way' : `step −η × slope = ${fmt(end - from)}`, { fill: col, 'font-size': 14 }); }
+    // the point itself
+    svgEl('circle', { cx: px(at), cy: py(Lat), r: 9, fill: '#ffffff' }, svg);
+    if (foc === 'th' || (!foc && !sti && !mk && !set)) T(px(at), py(Lat) - 20, `θ: we stand at ${par} = ${fmt(at, 1)}`, { fill: C.chalk, 'font-size': 15 });
+    if (to !== null && move > 0.98) T(px(at), py(Lat) - 22, mk ? `${par} = ${fmt(at)}: the loss jumps to ${fmt(U.LW)}` : `${par} = ${fmt(at)}`, { fill: mk ? C.bad : C.chalk, 'font-size': 15, class: 'mono' });
+  },
 };
 
 /* =====================================================================
@@ -1010,7 +1239,7 @@ morphTerms = ['eq-dw', 'eq-db', 'eq-eta1', 'eq-eta2'].map(id => document.getElem
    Needs from the topic: BEATS, CHAPTERS, CODE. Optional (function declaration): rerunUser() for the tweak beat.
    Edit here, then run scripts/sync-engine.mjs. */
 let t = 0, playing = false, speed = 1, lastBeat = -1, S_now = null;
-const answered = new Map();      // beat index → chosen option
+const answered = new Map();      // beat index → the learner's answer (option index, number, or 'said')
 let userAnimStart = performance.now();   // the tweak beat's own clock (the viewer's run animates while paused)
 
 // chapter map: one segment per chapter sized by duration, a tick per beat; click or drag to scrub
@@ -1107,7 +1336,7 @@ function voiceTick(S) {
   } else if (!holdVoice && !audio.paused) audio.pause();
 }
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
   else if (e.code === 'ArrowRight') $('next').click();
   else if (e.code === 'ArrowLeft') $('prev').click();
@@ -1128,26 +1357,50 @@ $('barshow').onclick = () => toggleBar(false);
 try { if (localStorage.getItem('mlx-nobar') === '1') document.body.classList.add('nobar'); } catch (_) {}
 if ($('tnext')) $('tnext').onclick = () => { gotoBeat(beatAt(t) + 1); setPlaying(true); };
 
-// pause-and-predict: the beat with `predict` asks; the next beat answers.
-// predict = { q, options, correct, explain, whys?: [why per option], retry?: true }
-//   whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
-//   retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
-const tried = new Map();         // beat index → wrong options already picked (retry mode)
+// checkpoints (pause-and-predict): the beat with `predict` asks and the video waits; the next beat answers on the stage.
+// predict = { kind?, q, explain, … }. kind picks the question type (instructional-design.md § 8):
+//   'predict' (default) | 'concept' | 'apply' | 'error'   multiple choice: { options, correct, whys: [why per option], retry?: true }
+//       whys: each option's own reason (a wrong option names the misconception it holds); shown for the picked option, all on reveal
+//       retry: a first wrong pick shows its why and lets the learner think again before the answer is revealed
+//   'numeric'   the learner computes a value: { answer, tol?, unit?, hint?, show? }. One retry (with the hint), then the answer
+//   'explain'   the learner says it in their own words: { points: [what a good answer contains] }. Nothing is graded or stored
+const tried = new Map();         // beat index → wrong answers already given (retry)
 const val = x => typeof x === 'function' ? x() : x;
+const KIND_LABEL = { predict: 'Predict', concept: 'Check the idea', apply: 'Apply it', error: 'Find the mistake', numeric: 'Work it out', explain: 'In your own words' };
 function renderPredict(i) {
-  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [];
-  const whys = p.whys ? p.whys.map(val) : null, done = ans !== undefined;
-  el.innerHTML = `<div class="q">${val(p.q)}</div><div class="opts">${p.options.map((o, j) => {
-      const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
-      const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
-      return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
-    <div class="fb">${done ? (ans === p.correct ? '✓ ' : 'The answer: ') + val(p.explain)
-      : wrong.length ? 'Not quite. Read why, then pick again.' : 'Pick one. The video waits for you.'}</div>
-    ${done ? '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>' : ''}`;
-  el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
-    const j = +btn.dataset.j;
-    if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
-    answered.set(i, j); renderPredict(i); });
+  const b = BEATS[i], p = b.predict, el = $('predict'), ans = answered.get(i), wrong = tried.get(i) || [], done = ans !== undefined;
+  const kind = p.kind || 'predict', head = `<div class="kind">${KIND_LABEL[kind] || kind}</div><div class="q">${val(p.q)}</div>`;
+  const cont = '<div style="margin-top:10px"><button class="btn primary" id="pcont">Show me ▸</button></div>';
+  if (kind === 'numeric') {
+    const target = +val(p.answer), tol = p.tol ?? 0.01, good = v => Math.abs(v - target) <= tol + 1e-9;
+    el.innerHTML = `${head}<div class="num"><input id="pnum" type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer" ${done ? 'disabled' : ''} value="${done ? ans : wrong.length ? wrong[wrong.length - 1] : ''}">
+      ${p.unit ? `<span>${val(p.unit)}</span>` : ''}${done ? '' : '<button class="btn" id="pchk">Check</button>'}</div>
+      <div class="fb">${done ? (good(+ans) ? '✓ ' : `The answer is <b>${p.show ? val(p.show) : target}</b>. `) + val(p.explain)
+        : wrong.length ? 'Not quite. ' + (p.hint ? val(p.hint) : 'Go through it once more, then check again.') : 'Work it out, type it, press Enter. The video waits for you.'}</div>${done ? cont : ''}`;
+    const inp = $('pnum'), check = () => {
+      const v = parseFloat(inp.value.replace(',', '.').replace(/[−–]/g, '-')); if (!isFinite(v)) return;
+      if (good(v) || wrong.length >= 1) answered.set(i, v); else tried.set(i, [v]);
+      renderPredict(i); };
+    if (!done) { $('pchk').onclick = check; inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); }); }
+  } else if (kind === 'explain') {
+    el.innerHTML = head + (done
+      ? `<div class="fb">Compare with what you said. A good answer has:</div><ul class="pts">${(p.points || []).map(x => `<li>${val(x)}</li>`).join('')}</ul>${p.explain ? `<div class="fb">${val(p.explain)}</div>` : ''}${cont}`
+      : `<textarea id="ptxt" rows="3" aria-label="Your explanation" placeholder="Say it out loud, or type it here. Nothing is saved or graded."></textarea>
+         <div class="fb">Answer before you look. The video waits for you.</div><div style="margin-top:10px"><button class="btn primary" id="pshow">I've answered. Compare ▸</button></div>`);
+    if (!done) $('pshow').onclick = () => { answered.set(i, 'said'); renderPredict(i); };
+  } else {
+    const whys = p.whys ? p.whys.map(val) : null;
+    el.innerHTML = `${head}<div class="opts">${p.options.map((o, j) => {
+        const cls = done ? (j === p.correct ? 'right' : (j === ans || wrong.includes(j) ? 'wrong' : '')) : (wrong.includes(j) ? 'wrong' : '');
+        const why = whys && (done || wrong.includes(j)) ? `<span class="why">${whys[j]}</span>` : '';
+        return `<button class="opt ${cls}" data-j="${j}" ${done || wrong.includes(j) ? 'disabled' : ''}>${val(o)}${why}</button>`; }).join('')}</div>
+      <div class="fb">${done ? (ans === p.correct ? '✓ ' : 'The answer: ') + val(p.explain)
+        : wrong.length ? 'Not quite. Read why, then pick again.' : 'Pick one. The video waits for you.'}</div>${done ? cont : ''}`;
+    el.querySelectorAll('.opt:not([disabled])').forEach(btn => btn.onclick = () => {
+      const j = +btn.dataset.j;
+      if (j !== p.correct && p.retry && wrong.length === 0 && p.options.length > 2) { tried.set(i, [j]); renderPredict(i); return; }
+      answered.set(i, j); renderPredict(i); });
+  }
   const pc = $('pcont'); if (pc) pc.onclick = () => { gotoBeat(i + 1); setPlaying(true); };
 }
 
@@ -1185,6 +1438,17 @@ function hl(src) {
   }).join('\n');
 }
 
+// concept map (role: 'connect'): drawn from TEACH.connects = { needs: [...], next: [...] }, items 'name' or { name, why }.
+// The topic shows it with state mapOp 0→1 (add mapOp: 0 to DEFAULTS). Centre label: TEACH.name, else the page title.
+const TEACH_ = typeof TEACH !== 'undefined' ? TEACH : null;
+if (TEACH_ && TEACH_.connects && $('cmap')) {
+  const item = x => typeof x === 'string' ? `<div class="cn">${x}</div>` : `<div class="cn">${x.name}${x.why ? `<small>${x.why}</small>` : ''}</div>`;
+  const K = TEACH_.connects;
+  $('cmap').innerHTML = `<h4>How it connects</h4><div class="cgrid"><div class="ccol"><span class="cl">builds on</span>${(K.needs || []).map(item).join('')}</div>
+    <div class="carrow">→</div><div class="ccol"><div class="cn ccenter">${TEACH_.name || document.title}</div></div><div class="carrow">→</div>
+    <div class="ccol"><span class="cl">leads to</span>${(K.next || []).map(item).join('')}</div></div>`;
+}
+
 // series: <link rel="next" href="02-....html" title="..."> in <head> shows a "Next episode" button on the last beat
 const nextLink = document.querySelector('link[rel=next]');
 if (nextLink) { $('nextep').href = nextLink.getAttribute('href'); $('nextep').textContent = `Next: ${nextLink.title || 'next episode'} ▸`; }
@@ -1194,6 +1458,7 @@ const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padSta
 function applyChrome(S) {
   const beat = BEATS[S.beat];
   setOp($('predict'), beat.predict && S.local >= beat.T - 0.2 ? 1 : 0);
+  if ($('cmap')) setOp($('cmap'), TEACH_ && TEACH_.connects ? clamp(S.mapOp ?? 0, 0, 1) : 0);
   if ($('tweak')) setOp($('tweak'), beat.tweak && S.local >= beat.T * 0.6 ? 1 : 0);
   segEls.forEach((s, c) => { s.firstChild.style.width = (clamp((t - chStart[c]) / chDur[c], 0, 1) * 100) + '%'; });
   $('time').textContent = `${fmtClock(t)} / ${fmtClock(TOTAL)}`;
@@ -1319,6 +1584,9 @@ const TEST = { PATHS, CONFIG };   // extra data for probe checks on window.__gd
      tex/steps[].tex may use  \term{id}{…}  (a symbol linked to terms[id]),  \ev{…}  (the part being evaluated, yellow)
      and  \res{…}  (the result just produced, orange). Every step needs `why`: the rule that makes the step valid.
    Optional: sets: { name: steps } for variations (phase F: change the input, solve again); state flSet picks one ('' = steps).
+             terms[id].unit (units, dimensions or shape) and .effect (what changing it does), shown in the term's note.
+             mistakes: [ { tex, why, fix? } ] common wrong readings or calculations; state flMistake = k (1-based) shows the k-th:
+             the wrong line struck through, why it is wrong, and the corrected line.
    State:  flEq 0→1 the formula itself (default 1; 0 lets phase A open on intuition, before any notation) ·
            fl 0→1 enter, 1→0 exit (a wipe; the stage is hidden while fl = 1) · flFocus 'q' or 'q,k' (others dim) ·
            flStep 0…steps.length (rows of the worked example; fractional = the row arriving) · flPad 0→1 the intuition pad.
@@ -1326,7 +1594,7 @@ const TEST = { PATHS, CONFIG };   // extra data for probe checks on window.__gd
 const FL = typeof FORMULA !== 'undefined' && document.getElementById('mlab') ? FORMULA : null;
 const flTex = s => s.replace(/\\term\{(\w+)\}\{/g, '\\htmlClass{ft ft-$1}{').replace(/\\ev\{/g, '\\htmlClass{fev}{').replace(/\\res\{/g, '\\htmlClass{fres}{');
 const flRender = s => window.katex ? katex.renderToString(flTex(s), { throwOnError: false, trust: true, strict: 'ignore', displayMode: true }) : s;
-let flFocusNow = null, flRowsNow = -1, flSetNow = null;
+let flFocusNow = null, flRowsNow = -1, flSetNow = null, flMistakeNow = -1;
 if (FL) {
   $('mlabsub').textContent = FL.sub || '';
   $('mlabeq').innerHTML = flRender(FL.tex);
@@ -1356,8 +1624,15 @@ function applyFormula(S) {
     el.classList.toggle('focusing', on.size > 0);
     el.querySelectorAll('#mlabeq .ft').forEach(t => t.classList.toggle('on', [...on].some(id => t.classList.contains('ft-' + id))));
     const notes = [...on].map(id => FL.terms[id]).filter(Boolean);
-    $('mlabnote').innerHTML = notes.map(n => `<div style="--tc:${n.color || 'var(--grad)'}"><b>${n.name ? flRender(n.name).replace('katex-display', 'katex-inline') : ''}</b>${n.what || ''}${n.why ? `<i>${n.why}</i>` : ''}</div>`).join('');
+    $('mlabnote').innerHTML = notes.map(n => `<div style="--tc:${n.color || 'var(--grad)'}"><b>${n.name ? flRender(n.name).replace('katex-display', 'katex-inline') : ''}</b>${n.what || ''}${n.unit ? ` <u>${n.unit}</u>` : ''}${n.why ? `<i>${n.why}</i>` : ''}${n.effect ? `<i><em>Change it:</em> ${n.effect}</i>` : ''}</div>`).join('');
     setOp($('mlabnote'), notes.length ? 1 : 0);
+  }
+  // a common mistake: the wrong line, struck through, with the reason and the fix (it takes the notes' place under the formula)
+  const wr = $('mlabwrong'), mk = Math.round(S.flMistake ?? 0), M = wr && FL.mistakes && FL.mistakes[mk - 1];
+  if (wr) {
+    if (mk !== flMistakeNow) { flMistakeNow = mk;
+      wr.innerHTML = M ? `<h4>Common mistake</h4><div class="bad">${flRender(val(M.tex))}</div><p>${val(M.why)}</p>${M.fix ? `<div class="good">${flRender(val(M.fix))}</div>` : ''}` : ''; }
+    setOp(wr, M ? clamp((f - 0.5) * 2, 0, 1) : 0); if (M) setOp($('mlabnote'), 0);
   }
   // worked example: earlier rows stay up (dimmed) so every intermediate value is still visible; the newest row is lit
   const st = clamp(S.flStep ?? 0, 0, $('mlabsteps').children.length), rows = $('mlabsteps').children, cur = Math.ceil(st - 0.001) - 1;
@@ -1377,7 +1652,8 @@ function applyFormula(S) {
 /* @engine:loop */
 /* ml-explainer engine: FRAME LOOP + test hook. Must be the last block of the main script.
    Needs from the topic: apply(S). Optional: scriptedCam(S) → camera to use instead of S.cam (e.g. a portrait layout),
-   TEST = { ... } extra data exposed on window.__gd for probe checks. applyFormula(S) comes from the optional formula region.
+   TEST = { ... } extra data exposed on window.__gd for probe checks,
+   TEACH = { ... } the teaching map (instructional-design.md § 1), read by scripts/teach.mjs; the player itself ignores it. applyFormula(S) comes from the optional formula region.
    Edit here, then run scripts/sync-engine.mjs. */
 addEventListener('resize', stageResize); stageResize();
 let prevNow = performance.now();
@@ -1406,7 +1682,7 @@ function frame(now) {
 }
 window.__gd = { stateAt, BEATS, CHAPTERS, DEFAULTS, CODE, starts, TOTAL, answered, seek: v => seek(v), gotoBeat,
   get t() { return t; }, setPlaying, VOICE, get voice() { return { on: voiceOn, paused: audio.paused, time: audio.currentTime, beat: audioBeat, hold: holdVoice }; }, setVoice,
-  FORMULA: typeof FORMULA !== 'undefined' ? FORMULA : null, ...(typeof TEST !== 'undefined' ? TEST : {}) };
+  FORMULA: typeof FORMULA !== 'undefined' ? FORMULA : null, TEACH: typeof TEACH !== 'undefined' ? TEACH : null, ...(typeof TEST !== 'undefined' ? TEST : {}) };
 requestAnimationFrame(frame);
 if (!REDUCED) setPlaying(true);   // with reduced motion the viewer starts it
 /* @end:loop */
